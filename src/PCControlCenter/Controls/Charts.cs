@@ -8,11 +8,11 @@ namespace PCControlCenter.Controls
     /// <summary>Lightweight live line chart (no third-party chart library). Bind Values to a double[] that is replaced every tick.</summary>
     public class LiveChart : FrameworkElement
     {
-        public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(nameof(Values), typeof(double[]), typeof(LiveChart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(nameof(Values), typeof(System.Collections.Generic.IReadOnlyList<double>), typeof(LiveChart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty MaxValueProperty = DependencyProperty.Register(nameof(MaxValue), typeof(double), typeof(LiveChart), new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty AutoScaleProperty = DependencyProperty.Register(nameof(AutoScale), typeof(bool), typeof(LiveChart), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(nameof(Stroke), typeof(Brush), typeof(LiveChart), new FrameworkPropertyMetadata(Brushes.DeepSkyBlue, FrameworkPropertyMetadataOptions.AffectsRender));
-        public double[] Values { get => (double[])GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+        public System.Collections.Generic.IReadOnlyList<double> Values { get => (System.Collections.Generic.IReadOnlyList<double>)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
         public double MaxValue { get => (double)GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
         public bool AutoScale { get => (bool)GetValue(AutoScaleProperty); set => SetValue(AutoScaleProperty, value); }
         public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
@@ -22,11 +22,11 @@ namespace PCControlCenter.Controls
             double w = ActualWidth, h = ActualHeight; if (w < 4 || h < 4) return;
             var grid = TryFindResource("GridLineBrush") as Brush ?? Brushes.Gray; var pen = new Pen(grid, 1);
             for (int i = 1; i < 4; i++) dc.DrawLine(pen, new Point(0, h * i / 4), new Point(w, h * i / 4));
-            var v = Values; if (v == null || v.Length < 2) return;
+            var v = Values; if (v == null || v.Count < 2) return;
             double max = MaxValue; if (AutoScale) { max = 1; foreach (var x in v) if (x > max) max = x; max *= 1.15; }
             if (max <= 0) max = 1;
-            var pts = new Point[v.Length];
-            for (int i = 0; i < v.Length; i++) pts[i] = new Point(w * i / (v.Length - 1), h - Math.Min(1, Math.Max(0, v[i] / max)) * (h - 2) - 1);
+            var pts = new Point[v.Count];
+            for (int i = 0; i < v.Count; i++) pts[i] = new Point(w * i / (v.Count - 1), h - Math.Min(1, Math.Max(0, v[i] / max)) * (h - 2) - 1);
             var line = new StreamGeometry(); var area = new StreamGeometry();
             using (var c = line.Open()) { c.BeginFigure(pts[0], false, false); for (int i = 1; i < pts.Length; i++) c.LineTo(pts[i], true, true); }
             using (var c = area.Open()) { c.BeginFigure(new Point(0, h), true, true); for (int i = 0; i < pts.Length; i++) c.LineTo(pts[i], true, false); c.LineTo(new Point(w, h), true, false); }
