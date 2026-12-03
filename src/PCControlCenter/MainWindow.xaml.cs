@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Animation;
+using System.Windows.Media.Animation;
 using System.Windows.Interop;
 using System.Windows.Media;
 using PCControlCenter.Core;
