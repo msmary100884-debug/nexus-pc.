@@ -1,0 +1,417 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:PCControlCenter.ViewModels"
+                    xmlns:ctl="clr-namespace:PCControlCenter.Controls"
+                    xmlns:core="clr-namespace:PCControlCenter.Core">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="/PCControlCenter;component/Themes/Theme.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <core:BoolToVis x:Key="B2V"/><core:NullToVis x:Key="N2V"/><core:SeverityBrush x:Key="SevBrush"/><core:BytesConverter x:Key="Bytes"/>
+
+  <Style x:Key="Lbl" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/><Setter Property="Margin" Value="0,2"/></Style>
+  <Style x:Key="Chip" TargetType="Border"><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="8,2"/><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Style>
+
+  <!-- ================= DASHBOARD ================= -->
+  <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <Border Style="{StaticResource Card}">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Ellipse Width="16" Height="16" Margin="0,0,14,0" VerticalAlignment="Center" Fill="{Binding HealthSeverity, Converter={StaticResource SevBrush}}"/>
+            <StackPanel Grid.Column="1"><TextBlock Text="{Binding Health}" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{Binding HealthWhy}" Style="{StaticResource Sub}"/></StackPanel>
+            <StackPanel Grid.Column="2" HorizontalAlignment="Right"><TextBlock Text="{Binding WindowsVersion}"/><TextBlock Style="{StaticResource Lbl}"><Run Text="Uptime "/><Run Text="{Binding Uptime, Mode=OneWay}"/><Run Text="   Processes "/><Run Text="{Binding ProcessCount, Mode=OneWay}"/></TextBlock><TextBlock Style="{StaticResource Lbl}" Text="{Binding DrivesText}"/></StackPanel>
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding SensorNote, Converter={StaticResource N2V}}" Background="#33FFB020"><TextBlock Text="{Binding SensorNote}" TextWrapping="Wrap"/></Border>
+        <UniformGrid Columns="3">
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="CPU" Style="{StaticResource H1}"/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <ctl:RingGauge Width="100" Height="100" Value="{Binding CpuLoad}" Stroke="{DynamicResource AccentBrush}"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding CpuName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding CpuCores}"/>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="Temp  "/><Run Text="{Binding CpuTemp, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="Clock "/><Run Text="{Binding CpuClock, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="Power "/><Run Text="{Binding CpuPower, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock></StackPanel></Grid>
+            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding CpuHist}" Stroke="{DynamicResource AccentBrush}"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="GPU" Style="{StaticResource H1}"/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <ctl:RingGauge Width="100" Height="100" Value="{Binding GpuLoad}" Stroke="#A78BFA"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding GpuName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="Temp  "/><Run Text="{Binding GpuTemp, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="Clock "/><Run Text="{Binding GpuClock, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
+                <TextBlock Style="{StaticResource Lbl}"><Run Text="VRAM  "/><Run Text="{Binding GpuVram, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock></StackPanel></Grid>
+            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding GpuHist}" Stroke="#A78BFA"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="Memory" Style="{StaticResource H1}"/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <ctl:RingGauge Width="100" Height="100" Value="{Binding RamPct}" Stroke="#34D399"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding RamText}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding RamFree}"/></StackPanel></Grid>
+            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding RamHist}" Stroke="#34D399"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="Disk" Style="{StaticResource H1}"/>
+            <TextBlock><Run Text="Read  " Foreground="{DynamicResource SubTextBrush}"/><Run Text="{Binding DiskRead, Mode=OneWay}"/></TextBlock>
+            <TextBlock><Run Text="Write " Foreground="{DynamicResource SubTextBrush}"/><Run Text="{Binding DiskWrite, Mode=OneWay}"/></TextBlock>
+            <TextBlock Style="{StaticResource Lbl}" Text="{Binding DiskActive}"/>
+            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding DiskHist}" Stroke="#FBBF24"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="Network" Style="{StaticResource H1}"/>
+            <TextBlock><Run Text="▼ " Foreground="#34D399"/><Run Text="{Binding NetDown, Mode=OneWay}"/></TextBlock>
+            <TextBlock><Run Text="▲ " Foreground="#F472B6"/><Run Text="{Binding NetUp, Mode=OneWay}"/></TextBlock>
+            <ctl:LiveChart Height="60" Margin="0,10,0,0" AutoScale="True" Values="{Binding DlHist}" Stroke="#34D399"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="System" Style="{StaticResource H1}"/>
+            <TextBlock Text="{Binding Computer}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding WindowsVersion}" TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource Lbl}" Text="{Binding CpuName}" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding GpuName}" TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource Lbl}" Text="{Binding RamText}"/></StackPanel></Border>
+        </UniformGrid>
+        <Border Style="{StaticResource Card}">
+          <StackPanel><TextBlock Text="Running processes (top by activity)" Style="{StaticResource H1}"/>
+            <DataGrid ItemsSource="{Binding TopProcesses}" Height="300" CanUserSortColumns="True">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="90"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="110"/><DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="160"/>
+              </DataGrid.Columns></DataGrid></StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= OPTIMIZER ================= -->
+  <DataTemplate DataType="{x:Type vm:OptimizerViewModel}">
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap"/>
+        <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" Text="The scan only reads your system. Every fix is explained, confirmed, verified afterwards and logged so it can be undone. Windows core processes, services and Defender are never touched."/>
+        <StackPanel Orientation="Horizontal"><Button Style="{StaticResource AccentButton}" Content="Scan my PC" Command="{Binding ScanCommand}"/><Button Content="One-click safe optimization" Command="{Binding OneClickCommand}"/><Button Content="Change history / undo" Command="{Binding OpenHistoryCommand}"/></StackPanel>
+      </StackPanel></Border>
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Findings}">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}"><Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Border Width="4" CornerRadius="2" Margin="0,0,12,0" Background="{Binding Severity, Converter={StaticResource SevBrush}}"/>
+              <StackPanel Grid.Column="1"><StackPanel Orientation="Horizontal"><Border Style="{StaticResource Chip}"><TextBlock Text="{Binding Category}" FontSize="11"/></Border><TextBlock Text="{Binding Severity}" Margin="10,0,0,0" Foreground="{Binding Severity, Converter={StaticResource SevBrush}}" FontSize="12" VerticalAlignment="Center"/><TextBlock Text="  Safe &amp; reversible" FontSize="12" Foreground="LimeGreen" Visibility="{Binding Safe, Converter={StaticResource B2V}}"/><TextBlock Text="  needs admin" FontSize="12" Foreground="Orange" Visibility="{Binding NeedsAdmin, Converter={StaticResource B2V}}"/></StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" Margin="0,6,0,2" TextWrapping="Wrap"/><TextBlock Text="{Binding Explanation}" Style="{StaticResource Sub}"/>
+                <TextBlock Text="{Binding Result}" Margin="0,6,0,0" FontWeight="SemiBold" Visibility="{Binding Result, Converter={StaticResource N2V}}"/></StackPanel>
+              <Button Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource AccentButton}" Content="{Binding ActionText}" Visibility="{Binding CanApply, Converter={StaticResource B2V}}" Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+            </Grid></Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </DataTemplate>
+
+  <!-- ================= SECURITY ================= -->
+  <DataTemplate DataType="{x:Type vm:SecurityViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Ellipse Width="18" Height="18" Margin="0,0,14,0" Fill="{Binding RtSeverity, Converter={StaticResource SevBrush}}" VerticalAlignment="Top"/>
+        <StackPanel Grid.Column="1"><TextBlock Text="{Binding RtText}" FontSize="22" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" Text="Real-time protection by Microsoft Defender. This app has no antivirus engine of its own; threat detections come only from Defender."/>
+          <TextBlock Style="{StaticResource Lbl}" Text="{Binding SigText}"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding LastScanText}"/></StackPanel></Grid></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Scans (run by Microsoft Defender)" Style="{StaticResource H1}"/>
+        <WrapPanel><Button Style="{StaticResource AccentButton}" Content="Quick scan" Command="{Binding QuickCommand}"/><Button Content="Full scan" Command="{Binding FullCommand}"/><Button Content="Scan folder..." Command="{Binding CustomCommand}"/><Button Content="Scan a file..." Command="{Binding FileScanCommand}"/><Button Content="Update definitions" Command="{Binding UpdateCommand}"/><Button Content="Stop waiting" Command="{Binding CancelCommand}"/><Button Content="Open Windows Security" Command="{Binding OpenSecurityCommand}"/></WrapPanel>
+        <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ScanMessage}" Foreground="{Binding ScanSeverity, Converter={StaticResource SevBrush}}"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding Elapsed}"/>
+        <CheckBox Margin="0,10,0,0" Content="Scan new files in my Downloads folder with Microsoft Defender automatically" IsChecked="{Binding ScanDownloads}"/>
+        <ItemsControl ItemsSource="{Binding DownloadLog}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Lbl}" TextWrapping="Wrap"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Security checks &amp; recommendations" Style="{StaticResource H1}"/>
+        <ItemsControl ItemsSource="{Binding Checks}"><ItemsControl.ItemTemplate><DataTemplate>
+          <Grid Margin="0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Ellipse Width="10" Height="10" Margin="0,5,12,0" VerticalAlignment="Top" Fill="{Binding Severity, Converter={StaticResource SevBrush}}"/>
+            <StackPanel Grid.Column="1"><TextBlock Text="{Binding Title}" FontWeight="SemiBold"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Lbl}" TextWrapping="Wrap"/><TextBlock Text="{Binding Recommendation}" Foreground="Orange" TextWrapping="Wrap" Visibility="{Binding Recommendation, Converter={StaticResource N2V}}"/><TextBlock Text="{Binding Result}" FontWeight="SemiBold" Visibility="{Binding Result, Converter={StaticResource N2V}}"/></StackPanel>
+            <Button Grid.Column="2" Content="{Binding FixText}" Visibility="{Binding FixText, Converter={StaticResource N2V}}" Command="{Binding DataContext.FixCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></Grid>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Threat history &amp; quarantine (Microsoft Defender)" Style="{StaticResource H1}"/>
+        <WrapPanel><Button Content="Refresh" Command="{Binding RefreshCommand}"/><Button Content="Remove active threats" Command="{Binding RemoveThreatsCommand}"/><Button Content="Open protection history / quarantine" Command="{Binding HistoryCommand}"/></WrapPanel>
+        <DataGrid ItemsSource="{Binding Threats}" MaxHeight="220"><DataGrid.Columns><DataGridTextColumn Header="Threat" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Detected" Binding="{Binding Detected}" Width="140"/><DataGridTextColumn Header="Status" Binding="{Binding Active}" Width="100"/><DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="150"/><DataGridTextColumn Header="Where" Binding="{Binding Resources}" Width="*"/></DataGrid.Columns></DataGrid>
+        <TextBlock Style="{StaticResource Lbl}" Text="Empty list = Defender has no recorded detections."/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Heuristic warnings (NOT antivirus detections)" Style="{StaticResource H1}"/>
+        <TextBlock Style="{StaticResource Sub}" Text="Looks for suspicious patterns: system-process names running from the wrong folder, unsigned programs in temp/download folders, and script-based startup entries. These are hints that need your judgement; confirm with a Defender scan."/>
+        <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Margin="0,8,0,8" Content="Run heuristic checks" Command="{Binding HeuristicsCommand}"/>
+        <DataGrid ItemsSource="{Binding Suspicious}" MaxHeight="220"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="140"/><DataGridTextColumn Header="Level" Binding="{Binding Severity}" Width="70"/><DataGridTextColumn Header="Why it was flagged" Binding="{Binding Reason}" Width="*"/><DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*"/></DataGrid.Columns></DataGrid>
+        <TextBlock Text="Suspicious startup entries" FontWeight="SemiBold" Margin="0,10,0,4"/>
+        <DataGrid ItemsSource="{Binding SuspiciousStartup}" MaxHeight="180"><DataGrid.Columns><DataGridTextColumn Header="Entry" Binding="{Binding Name}" Width="160"/><DataGridTextColumn Header="Warning" Binding="{Binding Flag}" Width="*"/><DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= CLEANER ================= -->
+  <DataTemplate DataType="{x:Type vm:CleanerViewModel}">
+    <TabControl>
+      <TabItem Header="Junk cleaner"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="{Binding TotalText}" FontSize="18" FontWeight="SemiBold"/>
+          <TextBlock Style="{StaticResource Sub}" Text="Scan first to see exactly how much each category holds. Only temporary/cache locations are cleaned. Documents, pictures, downloads and browser passwords are never touched."/>
+          <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Scan" Command="{Binding ScanCommand}"/><Button Content="Clean selected" Command="{Binding CleanCommand}"/><Button Content="Cancel" Command="{Binding CancelCommand}"/></WrapPanel>
+          <ProgressBar Value="{Binding Progress}" Maximum="100" Margin="0,8,0,0"/></StackPanel></Border>
+        <ItemsControl ItemsSource="{Binding Categories}"><ItemsControl.ItemTemplate><DataTemplate>
+          <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Description}" Style="{StaticResource Sub}"/><TextBlock Text="needs administrator rights" Foreground="Orange" FontSize="12" Visibility="{Binding NeedsAdmin, Converter={StaticResource B2V}}"/><TextBlock Text="{Binding Result}" Foreground="LimeGreen" Visibility="{Binding Result, Converter={StaticResource N2V}}"/></StackPanel>
+            <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></Grid></Border>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Large files"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox Text="{Binding Root}"/><Button Grid.Column="1" Content="Browse..." Margin="8,0" Command="{Binding BrowseRootCommand}"/><TextBox Grid.Column="2" Text="{Binding MinMb}" ToolTip="Minimum size in MB"/><TextBlock Grid.Column="3" Text=" MB min" VerticalAlignment="Center"/></Grid>
+          <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Find large files" Command="{Binding LargeScanCommand}"/><Button Content="Cancel" Command="{Binding CancelCommand}"/><Button Content="Move checked to Recycle Bin" Command="{Binding LargeDeleteCommand}"/></WrapPanel>
+          <TextBlock Style="{StaticResource Lbl}" Text="{Binding LargeStatus}"/></StackPanel></Border>
+        <Border Grid.Row="1" Style="{StaticResource Card}"><DataGrid ItemsSource="{Binding LargeFiles}" IsReadOnly="False"><DataGrid.Columns>
+          <DataGridTemplateColumn Width="40"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox Style="{StaticResource RowCheck}" IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="220" IsReadOnly="True"/><DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="90" IsReadOnly="True"/><DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="100" IsReadOnly="True"/><DataGridTextColumn Header="Folder" Binding="{Binding Folder}" Width="*" IsReadOnly="True"/>
+          <DataGridTemplateColumn Width="80"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Show" Padding="8,2" Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Border></Grid></TabItem>
+      <TabItem Header="Duplicate finder"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox Text="{Binding Root}"/><Button Grid.Column="1" Content="Browse..." Margin="8,0" Command="{Binding BrowseRootCommand}"/><TextBox Grid.Column="2" Text="{Binding DupMinMb}"/><TextBlock Grid.Column="3" Text=" MB min" VerticalAlignment="Center"/></Grid>
+          <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Find duplicates" Command="{Binding DupScanCommand}"/><Button Content="Cancel" Command="{Binding CancelCommand}"/><Button Content="Keep oldest, check the rest" Command="{Binding DupAutoSelectCommand}"/><Button Content="Move checked to Recycle Bin" Command="{Binding DupDeleteCommand}"/></WrapPanel>
+          <TextBlock Style="{StaticResource Lbl}" Text="{Binding DupStatus}" TextWrapping="Wrap"/></StackPanel></Border>
+        <Border Grid.Row="1" Style="{StaticResource Card}"><DataGrid ItemsSource="{Binding Duplicates}" IsReadOnly="False"><DataGrid.Columns>
+          <DataGridTemplateColumn Width="40"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox Style="{StaticResource RowCheck}" IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="60" IsReadOnly="True"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="200" IsReadOnly="True"/><DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="80" IsReadOnly="True"/><DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="100" IsReadOnly="True"/><DataGridTextColumn Header="Folder" Binding="{Binding Folder}" Width="*" IsReadOnly="True"/>
+          <DataGridTemplateColumn Width="80"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Show" Padding="8,2" Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Border></Grid></TabItem>
+      <TabItem Header="Storage analyzer"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <WrapPanel><ItemsControl ItemsSource="{Binding DrivesList}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" Command="{Binding DataContext.StorageDriveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Button Content="⬆ Up" Command="{Binding StorageUpCommand}"/><Button Content="Open selected folder" Command="{Binding StorageOpenCommand}"/><Button Content="Cancel" Command="{Binding CancelCommand}"/></WrapPanel>
+          <TextBlock Text="{Binding StoragePath}" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel></Border>
+        <Border Grid.Row="1" Style="{StaticResource Card}"><DataGrid ItemsSource="{Binding Storage}" SelectedItem="{Binding SelectedFolder}"><DataGrid.Columns>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100"/>
+          <DataGridTemplateColumn Header="Share" Width="220"><DataGridTemplateColumn.CellTemplate><DataTemplate><ProgressBar Maximum="100" Value="{Binding Percent, Mode=OneWay}" Height="10"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Border></Grid></TabItem>
+    </TabControl>
+  </DataTemplate>
+
+  <!-- ================= GAMING ================= -->
+  <DataTemplate DataType="{x:Type vm:GamingViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="Live game monitor" Style="{StaticResource H1}"/>
+          <TextBlock Text="{Binding ActiveGame}" FontWeight="SemiBold"/>
+          <Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="FPS" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding FpsText}" Style="{StaticResource Big}"/></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Text="Frame time" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding FrameText}" Style="{StaticResource Big}"/></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Text="1% low" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding LowText}" Style="{StaticResource Big}"/></StackPanel></Grid>
+          <ctl:LiveChart Height="70" MaxValue="144" AutoScale="True" Values="{Binding FpsHist}" Stroke="{DynamicResource AccentBrush}"/>
+          <TextBlock Text="Bottleneck (heuristic): " FontWeight="SemiBold" Margin="0,8,0,0"/><TextBlock Text="{Binding BottleneckText}" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+          <TextBlock Style="{StaticResource Lbl}" TextWrapping="Wrap" Text="FPS comes from Windows' own frame-presentation events (same source as PresentMon): needs administrator rights and covers DirectX 9-12 games. Vulkan/OpenGL-only games are not reported. The overlay works over windowed/borderless games."/>
+          <WrapPanel Margin="0,8,0,0"><Button Content="Toggle overlay" Command="{Binding OverlayCommand}"/><Button Content="Windows Game Mode / Game Bar settings" Command="{Binding OpenGamingSettingsCommand}"/></WrapPanel></StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="Windows gaming settings" Style="{StaticResource H1}"/>
+          <TextBlock Text="{Binding GameModeText}" FontWeight="SemiBold"/><Button Content="Toggle Game Mode" HorizontalAlignment="Left" Margin="0,6,0,10" Command="{Binding GameModeCommand}"/>
+          <TextBlock Text="GPU settings recommendations" FontWeight="SemiBold"/>
+          <ItemsControl ItemsSource="{Binding GpuTips}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Style="{StaticResource Lbl}" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <TextBlock Style="{StaticResource Lbl}" Margin="0,8,0,0" TextWrapping="Wrap" Text="No tool can promise a fixed FPS increase. Gains from these settings are usually small; the biggest levers are game graphics settings, drivers and cooling."/></StackPanel></Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Installed games &amp; per-game profile" Style="{StaticResource H1}"/><Button Grid.Column="1" Content="Rescan games" Command="{Binding DetectCommand}"/></Grid>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <DataGrid ItemsSource="{Binding Games}" SelectedItem="{Binding Selected}" Height="250" Margin="0,0,12,0"><DataGrid.Columns><DataGridTextColumn Header="Game" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Launcher" Binding="{Binding Launcher}" Width="100"/><DataGridTextColumn Header="" Binding="{Binding State}" Width="70"/></DataGrid.Columns></DataGrid>
+          <StackPanel Grid.Column="1"><TextBlock Text="Profile applied automatically when the selected game starts and reverted when it exits" Style="{StaticResource Sub}"/>
+            <CheckBox Content="Raise game process priority to High" IsChecked="{Binding PBoost}"/><CheckBox Content="Switch to High performance power plan while playing (restored afterwards)" IsChecked="{Binding PPower}"/><CheckBox Content="Monitor FPS / frame time (admin)" IsChecked="{Binding PFps}"/><CheckBox Content="Show performance overlay" IsChecked="{Binding POverlay}"/>
+            <TextBlock Text="Apps to ask to close when the game starts (process names, comma separated - closed gracefully, never force-killed)" Style="{StaticResource Sub}" Margin="0,8,0,2"/><TextBox Text="{Binding PClose}"/>
+            <Button Style="{StaticResource AccentButton}" Content="Save profile" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SaveCommand}"/></StackPanel></Grid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Background apps using resources" Style="{StaticResource H1}"/><Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshBgCommand}"/></Grid>
+        <DataGrid ItemsSource="{Binding Background}" MaxHeight="260"><DataGrid.Columns><DataGridTextColumn Header="App" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="80"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="100"/>
+          <DataGridTemplateColumn Width="270"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Button Content="Add to profile close list" Padding="8,2" Command="{Binding DataContext.AddToCloseCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/><Button Content="Close now" Padding="8,2" Command="{Binding DataContext.CloseAppCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Before / after benchmark" Style="{StaticResource H1}"/>
+        <TextBlock Style="{StaticResource Sub}" Text="Measures CPU, memory and disk-write speed with the same workload each time. Run 'Before', make your changes (close apps, apply a profile, update drivers), then 'After'."/>
+        <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Run 'Before'" Command="{Binding BenchBeforeCommand}"/><Button Style="{StaticResource AccentButton}" Content="Run 'After'" Command="{Binding BenchAfterCommand}"/></WrapPanel>
+        <TextBlock Text="{Binding BenchMessage}" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding Comparison}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6"/>
+        <DataGrid ItemsSource="{Binding Bench}" MaxHeight="180"><DataGrid.Columns><DataGridTextColumn Header="When" Binding="{Binding Time}" Width="140"/><DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="90"/><DataGridTextColumn Header="CPU 1T" Binding="{Binding CpuSingle, StringFormat=0.0}" Width="90"/><DataGridTextColumn Header="CPU MT" Binding="{Binding CpuMulti, StringFormat=0.0}" Width="90"/><DataGridTextColumn Header="RAM GB/s" Binding="{Binding Mem, StringFormat=0.0}" Width="90"/><DataGridTextColumn Header="Disk write MB/s" Binding="{Binding DiskW, StringFormat=0}" Width="*"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Activity log" Style="{StaticResource H1}"/><ItemsControl ItemsSource="{Binding Log}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Lbl}" TextWrapping="Wrap"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= CPU & GPU ================= -->
+  <DataTemplate DataType="{x:Type vm:HardwareViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Ellipse Width="16" Height="16" Margin="0,2,12,0" VerticalAlignment="Top" Fill="{Binding ThermalSeverity, Converter={StaticResource SevBrush}}"/>
+        <StackPanel Grid.Column="1"><TextBlock Text="Thermal status" FontWeight="SemiBold" FontSize="16"/><TextBlock Text="{Binding ThermalText}" TextWrapping="Wrap"/><TextBlock Text="{Binding SensorNote}" Foreground="Orange" TextWrapping="Wrap" Visibility="{Binding SensorNote, Converter={StaticResource N2V}}"/></StackPanel></Grid></Border>
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding CpuName}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Style="{StaticResource Lbl}" Text="Load"/><TextBlock Text="{Binding CpuLoad}" Style="{StaticResource Big}"/><TextBlock Style="{StaticResource Lbl}" Text="Clock"/><TextBlock Text="{Binding CpuClock}"/></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Lbl}" Text="Temperature"/><TextBlock Text="{Binding CpuTemp}" Style="{StaticResource Big}"/><TextBlock Style="{StaticResource Lbl}" Text="Package power"/><TextBlock Text="{Binding CpuPower}"/></StackPanel></Grid>
+          <TextBlock Style="{StaticResource Lbl}" Text="Temperature history" Margin="0,8,0,0"/><ctl:LiveChart Height="60" MaxValue="110" Values="{Binding CpuTempHist}" Stroke="#FB923C"/>
+          <TextBlock Style="{StaticResource Lbl}" Text="Load history" Margin="0,8,0,0"/><ctl:LiveChart Height="50" Values="{Binding CpuLoadHist}" Stroke="{DynamicResource AccentBrush}"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding GpuName}" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Style="{StaticResource Lbl}" Text="Load"/><TextBlock Text="{Binding GpuLoad}" Style="{StaticResource Big}"/><TextBlock Style="{StaticResource Lbl}" Text="Clock / VRAM"/><TextBlock Text="{Binding GpuClock}"/><TextBlock Text="{Binding GpuVram}"/></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Lbl}" Text="Temperature"/><TextBlock Text="{Binding GpuTemp}" Style="{StaticResource Big}"/><TextBlock Style="{StaticResource Lbl}" Text="Power"/><TextBlock Text="{Binding GpuPower}"/></StackPanel></Grid>
+          <TextBlock Style="{StaticResource Lbl}" Text="Temperature history" Margin="0,8,0,0"/><ctl:LiveChart Height="60" MaxValue="110" Values="{Binding GpuTempHist}" Stroke="#F472B6"/>
+          <TextBlock Style="{StaticResource Lbl}" Text="Load history" Margin="0,8,0,0"/><ctl:LiveChart Height="50" Values="{Binding GpuLoadHist}" Stroke="#A78BFA"/></StackPanel></Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Fans (only sensors the hardware exposes)" Style="{StaticResource H1}"/>
+        <ItemsControl ItemsSource="{Binding Fans}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,2"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="   "/><Run Text="{Binding Value, Mode=OneWay, StringFormat=0}" FontWeight="SemiBold"/><Run Text="{Binding Unit, Mode=OneWay}"/></TextBlock></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <TextBlock Style="{StaticResource Lbl}" Text="If the list is empty, your motherboard/GPU does not expose fan speed to software, or administrator rights are missing."/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="GPU drivers" Style="{StaticResource H1}"/>
+        <ItemsControl ItemsSource="{Binding Gpus}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,2" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="   driver "/><Run Text="{Binding FriendlyVersion, Mode=OneWay}"/><Run Text="   dated "/><Run Text="{Binding Date, Mode=OneWay}"/></TextBlock></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <ItemsControl ItemsSource="{Binding Links}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,4"><Button Content="{Binding Title}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Url}"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Stress tests &amp; throttling check" Style="{StaticResource H1}"/>
+        <TextBlock Style="{StaticResource Sub}" Text="Runs all CPU threads at full load while recording peak temperature, power and clock speed. Stops automatically at 95°C. No overclocking or voltage changes are ever made."/>
+        <WrapPanel Margin="0,8,0,0"><ComboBox ItemsSource="{Binding Durations}" SelectedItem="{Binding Duration}" MinWidth="80"/><TextBlock Text="seconds" VerticalAlignment="Center" Margin="0,0,10,0"/><Button Style="{StaticResource AccentButton}" Content="Start CPU stress test" Command="{Binding StressCommand}"/><Button Content="Stop" Command="{Binding CancelCommand}"/><Button Content="GPU load test (30 s)" Command="{Binding GpuTestCommand}"/></WrapPanel>
+        <TextBlock Text="{Binding StressText}" TextWrapping="Wrap" FontFamily="Consolas" Margin="0,8,0,0"/><TextBlock Text="{Binding GpuTestText}" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Safe recommendations" Style="{StaticResource H1}"/><ItemsControl ItemsSource="{Binding Tips}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat=•  {0}}" TextWrapping="Wrap" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= MEMORY ================= -->
+  <DataTemplate DataType="{x:Type vm:MemoryViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <ctl:RingGauge Width="120" Height="120" Value="{Binding Pct}" Stroke="#34D399"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding UsedText}" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="{Binding FreeText}" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding CommitText}" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding CacheText}" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding KernelText}" Style="{StaticResource Lbl}"/><TextBlock Text="{Binding CountsText}" Style="{StaticResource Lbl}"/>
+          <ctl:LiveChart Height="50" Margin="0,8,0,0" Values="{Binding RamHist}" Stroke="#34D399"/></StackPanel></Grid></Border>
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Leak indicators" Style="{StaticResource H1}"/><ItemsControl ItemsSource="{Binding Leaks}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Style="{StaticResource Lbl}" Text="Based on steady growth of private memory sampled every 5 s since the app started. An indicator, not proof."/></StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Startup memory usage" Style="{StaticResource H1}"/><TextBlock Text="{Binding StartupSum}" FontWeight="SemiBold"/>
+          <DataGrid ItemsSource="{Binding StartupMem}" MaxHeight="190"><DataGrid.Columns><DataGridTextColumn Header="Launched at login" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="100"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Highest memory users" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding Top}" MaxHeight="360"><DataGrid.Columns><DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Working set" Binding="{Binding MemText}" Width="120"/><DataGridTextColumn Header="Private (MB)" Binding="{Binding PrivateMB, StringFormat=N0}" Width="120"/><DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="150"/>
+          <DataGridTemplateColumn Width="110"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Close app" Padding="8,2" Command="{Binding DataContext.EndCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Diagnostics &amp; recommendations" Style="{StaticResource H1}"/><ItemsControl ItemsSource="{Binding Tips}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat=•  {0}}" TextWrapping="Wrap" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <Button Content="Windows Memory Diagnostic (tests RAM after restart)" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding DiagCommand}"/></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= NETWORK ================= -->
+  <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Live throughput" Style="{StaticResource H1}"/><TextBlock><Run Text="▼ " Foreground="#34D399"/><Run Text="{Binding DownText, Mode=OneWay}" FontSize="20" FontWeight="SemiBold"/></TextBlock><ctl:LiveChart Height="50" AutoScale="True" Values="{Binding DlHist}" Stroke="#34D399"/><TextBlock Margin="0,6,0,0"><Run Text="▲ " Foreground="#F472B6"/><Run Text="{Binding UpText, Mode=OneWay}" FontSize="20" FontWeight="SemiBold"/></TextBlock><ctl:LiveChart Height="50" AutoScale="True" Values="{Binding UlHist}" Stroke="#F472B6"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Speed test" Style="{StaticResource H1}"/><TextBlock Style="{StaticResource Sub}" Text="Uses Cloudflare's free public test servers - no account or API key. Needs internet (everything else in the app works offline)."/>
+          <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Run speed test" Command="{Binding SpeedCommand}"/><Button Content="Cancel" Command="{Binding CancelCommand}"/></WrapPanel><TextBlock Text="{Binding LiveSpeed}" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{Binding SpeedText}" TextWrapping="Wrap" FontWeight="SemiBold"/></StackPanel></Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Ping, jitter &amp; packet loss" Style="{StaticResource H1}"/>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox Text="{Binding Target}"/><WrapPanel Grid.Column="1" Margin="8,0,0,0"><Button Content="Ping (10)" Command="{Binding PingCommand}"/><Button Content="Packet loss test (100)" Command="{Binding LossCommand}"/><Button Content="{Binding MonitorButton}" Command="{Binding MonitorCommand}"/></WrapPanel></Grid>
+        <TextBlock Text="{Binding PingText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0"/><TextBlock Text="{Binding MonitorText}" Style="{StaticResource Lbl}"/><ctl:LiveChart Height="50" AutoScale="True" Values="{Binding PingHist}" Stroke="#FBBF24"/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Adapters &amp; DNS" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}" MaxHeight="220"><DataGrid.Columns><DataGridTextColumn Header="Adapter" Binding="{Binding Name}" Width="140"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="70"/><DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120"/><DataGridTextColumn Header="Gateway" Binding="{Binding Gateway}" Width="110"/><DataGridTextColumn Header="DNS servers" Binding="{Binding Dns}" Width="*"/><DataGridTextColumn Header="Speed" Binding="{Binding Speed}" Width="90"/><DataGridTextColumn Header="MAC" Binding="{Binding Mac}" Width="130"/></DataGrid.Columns></DataGrid>
+        <WrapPanel Margin="0,10,0,0"><Button Content="Test DNS speed" Command="{Binding DnsBenchCommand}"/><ComboBox ItemsSource="{Binding DnsPresets}" SelectedItem="{Binding Preset}" MinWidth="240"/><Button Content="Apply to selected adapter (admin)" Command="{Binding DnsApplyCommand}"/><Button Content="Flush DNS cache" Command="{Binding FlushCommand}"/></WrapPanel>
+        <TextBlock Text="{Binding DnsRecommendation}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4"/>
+        <DataGrid ItemsSource="{Binding DnsResults}" MaxHeight="170"><DataGrid.Columns><DataGridTextColumn Header="Provider" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Server" Binding="{Binding Server}" Width="140"/><DataGridTextColumn Header="Avg response" Binding="{Binding Text}" Width="140"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Wi-Fi" Style="{StaticResource H1}"/><TextBlock Text="{Binding WifiText}" TextWrapping="Wrap"/><Button Content="Check Wi-Fi signal" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding WifiCommand}"/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Troubleshooter &amp; reset" Style="{StaticResource H1}"/>
+        <WrapPanel><Button Style="{StaticResource AccentButton}" Content="Diagnose my connection" Command="{Binding TroubleshootCommand}"/><Button Style="{StaticResource DangerButton}" Content="Reset network adapters (admin)" Command="{Binding ResetCommand}"/></WrapPanel>
+        <ItemsControl ItemsSource="{Binding Diag}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= STARTUP ================= -->
+  <DataTemplate DataType="{x:Type vm:StartupViewModel}">
+    <TabControl>
+      <TabItem Header="Startup apps"><ScrollViewer><StackPanel Margin="0,8,0,0">
+        <TextBlock Text="{Binding Summary}" FontWeight="SemiBold"/>
+        <WrapPanel Margin="0,6"><Button Content="Refresh" Command="{Binding RefreshCommand}"/><Button Content="Disable known launchers" Command="{Binding DisableLaunchersCommand}"/></WrapPanel>
+        <DataGrid ItemsSource="{Binding Entries}" MaxHeight="520"><DataGrid.Columns>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180"/><DataGridTextColumn Header="Impact (est.)" Binding="{Binding Impact}" Width="100"/><DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="160"/><DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*"/><DataGridTextColumn Header="Note" Binding="{Binding Flag}" Width="140"/>
+          <DataGridTemplateColumn Width="190"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal">
+            <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" IsHitTestVisible="False"/>
+            <Button Content="Enable / Disable" Padding="8,2" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        </DataGrid.Columns></DataGrid>
+        <TextBlock Style="{StaticResource Lbl}" TextWrapping="Wrap" Text="Uses Windows' own StartupApproved setting (same as Task Manager). Fully reversible. Impact is an estimate from file size and type, not a measured boot time."/>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Services"><Grid Margin="0,8,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <StackPanel><TextBox Text="{Binding ServiceFilter, UpdateSourceTrigger=PropertyChanged}" Width="260" HorizontalAlignment="Left"/>
+          <WrapPanel Margin="0,6"><Button Content="Start" Command="{Binding StartStopCommand}" CommandParameter="start"/><Button Content="Stop" Command="{Binding StartStopCommand}" CommandParameter="stop"/><Button Content="Automatic" Command="{Binding ModeCommand}" CommandParameter="Automatic"/><Button Content="Manual" Command="{Binding ModeCommand}" CommandParameter="Manual"/><Button Content="Disabled" Command="{Binding ModeCommand}" CommandParameter="Disabled"/></WrapPanel></StackPanel>
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Services}" SelectedItem="{Binding SelectedService}"><DataGrid.Columns><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="170"/><DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*"/><DataGridTextColumn Header="Status" Binding="{Binding State}" Width="90"/><DataGridTextColumn Header="Start type" Binding="{Binding StartMode}" Width="90"/><DataGridTextColumn Header="Safety" Binding="{Binding LockReason}" Width="220"/></DataGrid.Columns></DataGrid></Grid></TabItem>
+      <TabItem Header="Background apps"><ScrollViewer><StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Sub}" Text="Running apps that have no visible window."/>
+        <Button Content="Open startup folder" HorizontalAlignment="Left" Margin="0,6" Command="{Binding OpenLocationCommand}"/>
+        <DataGrid ItemsSource="{Binding BackgroundApps}" MaxHeight="520"><DataGrid.Columns><DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="110"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="80"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></TabItem>
+    </TabControl>
+  </DataTemplate>
+
+  <!-- ================= DRIVERS ================= -->
+  <DataTemplate DataType="{x:Type vm:DriversViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Driver &amp; Windows updates" Style="{StaticResource H1}"/><TextBlock Text="{Binding Info}" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+        <WrapPanel Margin="0,8,0,0"><Button Style="{StaticResource AccentButton}" Content="Scan drivers" Command="{Binding ScanCommand}"/><Button Content="Check Windows Update" Command="{Binding CheckUpdatesCommand}"/><Button Content="Restore point / roll back help" Command="{Binding RestoreCommand}"/></WrapPanel>
+        <TextBlock Text="{Binding UpdateSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6"/>
+        <ItemsControl ItemsSource="{Binding Pending}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat=•  {0}}" TextWrapping="Wrap" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Official download pages" Style="{StaticResource H1}"/>
+        <ItemsControl ItemsSource="{Binding Gpus}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,2" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  driver "/><Run Text="{Binding FriendlyVersion, Mode=OneWay}"/></TextBlock></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <ItemsControl ItemsSource="{Binding Links}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,4"><Button Content="{Binding Title}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Url}"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Missing / problem devices" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding Missing}" MaxHeight="200"><DataGrid.Columns><DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="*"/><DataGridTextColumn Header="Problem" Binding="{Binding Note}" Width="300"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Installed drivers" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding Drivers}" MaxHeight="400"><DataGrid.Columns><DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="*"/><DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="150"/><DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="130"/><DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="100"/><DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="220"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= TOOLS ================= -->
+  <DataTemplate DataType="{x:Type vm:ToolsViewModel}">
+    <TabControl>
+      <TabItem Header="Processes"><Grid Margin="0,8,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <TextBox Text="{Binding ProcFilter, UpdateSourceTrigger=PropertyChanged}" Width="260" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Procs}"><DataGrid.Columns><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="70"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="70"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="100"/><DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="150"/>
+          <DataGridTemplateColumn Width="100"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="End" Padding="8,2" Command="{Binding DataContext.EndProcCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Grid></TabItem>
+      <TabItem Header="Disk health"><ScrollViewer><StackPanel Margin="0,8,0,0"><Button Content="Read SMART status" HorizontalAlignment="Left" Command="{Binding DiskCommand}"/>
+        <DataGrid ItemsSource="{Binding Disks}" Margin="0,8" MaxHeight="400"><DataGrid.Columns><DataGridTextColumn Header="Disk" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Media" Binding="{Binding Media}" Width="80"/><DataGridTextColumn Header="Bus" Binding="{Binding Bus}" Width="70"/><DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="90"/><DataGridTextColumn Header="Health" Binding="{Binding Health}" Width="90"/><DataGridTextColumn Header="Status" Binding="{Binding Operational}" Width="100"/><DataGridTextColumn Header="Temp" Binding="{Binding Temp}" Width="60"/><DataGridTextColumn Header="Wear" Binding="{Binding Wear}" Width="60"/><DataGridTextColumn Header="Power-on h" Binding="{Binding PowerOn}" Width="90"/><DataGridTextColumn Header="Predict failure" Binding="{Binding Predict}" Width="110"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Crashes (BSOD)"><ScrollViewer><StackPanel Margin="0,8,0,0"><Button Content="Analyze crashes" HorizontalAlignment="Left" Command="{Binding CrashCommand}"/><TextBlock Text="{Binding CrashSummary}" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold"/>
+        <DataGrid ItemsSource="{Binding Crashes}" MaxHeight="420"><DataGrid.Columns><DataGridTextColumn Header="When" Binding="{Binding Time}" Width="150"/><DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="110"/><DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="120"/><DataGridTextColumn Header="Meaning" Binding="{Binding Meaning}" Width="*"/><DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="260"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Event logs"><Grid Margin="0,8,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <WrapPanel><ComboBox ItemsSource="{Binding Logs}" SelectedItem="{Binding LogName}" MinWidth="120"/><ComboBox ItemsSource="{Binding DaysList}" SelectedItem="{Binding Days}" MinWidth="70"/><CheckBox Content="Errors" IsChecked="{Binding IncErrors}"/><CheckBox Content="Warnings" IsChecked="{Binding IncWarnings}"/><Button Content="Load" Command="{Binding EventCommand}"/></WrapPanel>
+        <TextBlock Grid.Row="1" Text="{Binding EventSummary}" Margin="0,6" FontWeight="SemiBold"/>
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Events}"><DataGrid.Columns><DataGridTextColumn Header="When" Binding="{Binding TimeText}" Width="150"/><DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="70"/><DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="160"/><DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"/></DataGrid.Columns></DataGrid></Grid></TabItem>
+      <TabItem Header="Battery"><StackPanel Margin="0,8,0,0"><Button Content="Check battery" HorizontalAlignment="Left" Command="{Binding BatteryCommand}"/><TextBlock Text="{Binding BatteryHealth}" FontSize="20" FontWeight="SemiBold" Margin="0,8"/><TextBlock Text="{Binding BatteryText}" TextWrapping="Wrap"/></StackPanel></TabItem>
+      <TabItem Header="Uninstaller"><Grid Margin="0,8,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <WrapPanel><TextBox Text="{Binding AppFilter, UpdateSourceTrigger=PropertyChanged}" Width="260"/><Button Content="Reload" Command="{Binding AppsCommand}"/></WrapPanel>
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Apps}"><DataGrid.Columns><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="160"/><DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="110"/><DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="90"/>
+          <DataGridTemplateColumn Width="110"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Uninstall" Padding="8,2" Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Grid></TabItem>
+      <TabItem Header="Repair"><ScrollViewer><StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Sub}" Text="Built-in Windows repair tools (administrator required). Output is shown exactly as Windows reports it."/>
+        <WrapPanel Margin="0,6"><Button Content="SFC scan" Command="{Binding RepairCommand}" CommandParameter="sfc"/><Button Content="DISM check" Command="{Binding RepairCommand}" CommandParameter="dismcheck"/><Button Content="DISM scan" Command="{Binding RepairCommand}" CommandParameter="dismscan"/><Button Content="DISM restore health" Command="{Binding RepairCommand}" CommandParameter="dismrestore"/><Button Content="Component cleanup analyze" Command="{Binding RepairCommand}" CommandParameter="analyze"/><Button Content="CHKDSK (read-only)" Command="{Binding RepairCommand}" CommandParameter="chkdsk"/><Button Content="Memory diagnostic" Command="{Binding RepairCommand}" CommandParameter="memdiag"/><Button Content="Cancel" Command="{Binding CancelCommand}"/></WrapPanel>
+        <TextBox Text="{Binding RepairLog, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" Height="360" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/></StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Restore points"><ScrollViewer><StackPanel Margin="0,8,0,0"><WrapPanel><TextBox Text="{Binding RestoreDesc}" Width="300"/><Button Style="{StaticResource AccentButton}" Content="Create restore point" Command="{Binding RestoreCreateCommand}"/><Button Content="Refresh" Command="{Binding RestoreListCommand}"/><Button Content="Open System Restore" Command="{Binding RestoreOpenCommand}"/><Button Content="Protection settings" Command="{Binding RestoreOpenCommand}" CommandParameter="settings"/></WrapPanel>
+        <DataGrid ItemsSource="{Binding Restore}" Margin="0,8" MaxHeight="400"><DataGrid.Columns><DataGridTextColumn Header="Created" Binding="{Binding Created}" Width="170"/><DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/><DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="150"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Inventory"><ScrollViewer><StackPanel Margin="0,8,0,0"><WrapPanel><Button Content="Collect inventory" Command="{Binding InventoryCommand}"/><Button Content="Export report..." Command="{Binding ExportCommand}"/><Button Content="Flush standby/DNS caches" Command="{Binding FlushCommand}"/></WrapPanel>
+        <DataGrid ItemsSource="{Binding Inventory}" MaxHeight="520" Margin="0,8,0,0"><DataGrid.Columns><DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="130"/><DataGridTextColumn Header="Item" Binding="{Binding Name}" Width="220"/><DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></TabItem>
+    </TabControl>
+  </DataTemplate>
+
+  <!-- ================= MAINTENANCE ================= -->
+  <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Automatic maintenance" Style="{StaticResource H1}"/>
+        <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Creates a Windows scheduled task that runs a headless safe scan + temp cleanup. Only safe junk is deleted; every action is logged and shown below."/>
+        <CheckBox Content="Enable scheduled maintenance" IsChecked="{Binding Cfg.MaintenanceEnabled}"/><CheckBox Content="Run a Defender quick scan" IsChecked="{Binding Cfg.MaintQuickScan}"/><CheckBox Content="Clean temp files &amp; caches" IsChecked="{Binding Cfg.MaintCleanup}"/><CheckBox Content="Alert me about problems" IsChecked="{Binding Cfg.BackgroundMonitoring}"/>
+        <WrapPanel Margin="0,6"><ComboBox ItemsSource="{Binding Freqs}" SelectedItem="{Binding Cfg.MaintenanceFrequency}" MinWidth="120"/><Button Style="{StaticResource AccentButton}" Content="Apply schedule" Command="{Binding ApplyCommand}"/><Button Content="Run now" Command="{Binding RunNowCommand}"/></WrapPanel>
+        <TextBox Text="{Binding RunLog, Mode=OneWay}" IsReadOnly="True" Height="140" FontFamily="Consolas" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Change journal (undo)" Style="{StaticResource H1}"/><Button Content="Refresh" HorizontalAlignment="Left" Command="{Binding RefreshCommand}"/>
+        <DataGrid ItemsSource="{Binding Changes}" MaxHeight="260" Margin="0,6"><DataGrid.Columns><DataGridTextColumn Header="When" Binding="{Binding Time}" Width="150"/><DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="100"/><DataGridTextColumn Header="Change" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Undone" Binding="{Binding Undone}" Width="70"/>
+          <DataGridTemplateColumn Width="90"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Undo" Padding="8,2" Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="History" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding History}" MaxHeight="300"><DataGrid.Columns><DataGridTextColumn Header="When" Binding="{Binding Time}" Width="150"/><DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="130"/><DataGridTextColumn Header="Summary" Binding="{Binding Summary}" Width="*"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <!-- ================= SETTINGS ================= -->
+  <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Appearance" Style="{StaticResource H1}"/>
+        <WrapPanel><TextBlock Text="Theme" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="140"/></WrapPanel>
+        <TextBlock Text="Accent color" Margin="0,10,0,4"/>
+        <ItemsControl ItemsSource="{Binding Accents}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+          <Button Width="34" Height="34" Margin="3" ToolTip="{Binding Name}" Background="{Binding Brush}" Command="{Binding DataContext.AccentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <WrapPanel Margin="0,6"><TextBlock Text="Custom hex" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox Text="{Binding AccentHex, UpdateSourceTrigger=LostFocus}" Width="110"/></WrapPanel>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Behavior" Style="{StaticResource H1}"/>
+        <CheckBox Content="Start with Windows (current user, no admin needed)" IsChecked="{Binding Cfg.StartWithWindows}"/><CheckBox Content="Minimize to tray on close" IsChecked="{Binding Cfg.MinimizeToTray}"/><CheckBox Content="Start minimized to tray" IsChecked="{Binding Cfg.StartMinimized}"/><CheckBox Content="Desktop notifications" IsChecked="{Binding Cfg.NotificationsEnabled}"/><CheckBox Content="Scan new downloads with Defender" IsChecked="{Binding Cfg.ScanDownloads}"/>
+        <WrapPanel Margin="0,6"><TextBlock Text="Profile" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" MinWidth="140"/></WrapPanel>
+        <WrapPanel><TextBlock Text="Refresh interval" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding Cfg.MonitorIntervalMs}" MinWidth="100"/></WrapPanel></StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="About &amp; data" Style="{StaticResource H1}"/>
+        <TextBlock Text="{Binding Version}" FontWeight="SemiBold"/><TextBlock Text="100% free and open. No account, no ads, no license key, no telemetry. Works offline except the optional speed test, Defender signature updates and Windows Update."  TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+        <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Lbl}" Margin="0,6"/>
+        <WrapPanel><Button Content="Open data folder" Command="{Binding OpenCommand}" CommandParameter="{Binding DataFolder}"/><Button Content="Open logs folder" Command="{Binding OpenCommand}" CommandParameter="{x:Static core:Logger.Dir}"/><Button Style="{StaticResource DangerButton}" Content="Reset settings" Command="{Binding ResetCommand}"/></WrapPanel>
+        <TextBox Text="{Binding Licenses, Mode=OneWay}" IsReadOnly="True" Height="160" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" Margin="0,8,0,0"/></StackPanel></Border>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+</ResourceDictionary>

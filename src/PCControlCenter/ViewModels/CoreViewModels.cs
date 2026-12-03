@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using PCControlCenter.Core;
+using PCControlCenter.Data;
+using PCControlCenter.Services;
+
+namespace PCControlCenter.ViewModels
+{
+    public class NavItem { public string Key { get; set; } public string Title { get; set; } public string Glyph { get; set; } public PageViewModel Page { get; set; } }
+
+    public class MainViewModel : ObservableObject
+    {
+        public static MainViewModel I { get; private set; }
+        public ObservableCollection<NavItem> Items { get; } = new ObservableCollection<NavItem>();
+        NavItem _sel; PageViewModel _cur;
+        public NavItem Selected { get => _sel; set { if (value == null || value == _sel) return; _sel?.Page.OnHidden(); if (Set(ref _sel, value)) { Current = value.Page; value.Page.OnShown(); } } }
+        public PageViewModel Current { get => _cur; private set => Set(ref _cur, value); }
+        public bool IsAdmin => Admin.IsAdmin; public bool NotAdmin => !Admin.IsAdmin; public string AdminLabel => Admin.IsAdmin ? "Running as administrator" : "Standard user mode (some tools need admin)";
+        public ICommand RestartAdminCommand { get; }
+        public ICommand OpenLogsCommand { get; }
+
+        public MainViewModel()
+        {
+            I = this;
+            void Add(string key, string glyph, PageViewModel p) => Items.Add(new NavItem { Key = key, Title = p.Title, Glyph = glyph, Page = p });
+            Add("dashboard", "📊", new DashboardViewModel()); Add("optimizer", "⚡", new OptimizerViewModel()); Add("security", "🛡", new SecurityViewModel());
+            Add("cleaner", "🧹", new CleanerViewModel()); Add("gaming", "🎮", new GamingViewModel()); Add("hardware", "🔥", new HardwareViewModel());
+            Add("memory", "🧠", new MemoryViewModel()); Add("network", "🌐", new NetworkViewModel()); Add("startup", "🚀", new StartupViewModel());
+            Add("drivers", "🔄", new DriversViewModel()); Add("tools", "🧰", new ToolsViewModel()); Add("maintenance", "⏰", new MaintenanceViewModel()); Add("settings", "⚙", new SettingsViewModel());
+            RestartAdminCommand = new RelayCommand(() => { if (Dialogs.Confirm("Restart as administrator", "Some tools (CPU temperature sensors, services, restore points, Defender scans, FPS monitor) need administrator rights. The app will restart with a Windows UAC prompt.", null, "Restart as admin") && Admin.RestartElevated()) Application.Current.Shutdown(); });
+            OpenLogsCommand = new RelayCommand(() => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Logger.Dir) { UseShellExecute = true }); } catch { } });
+            Nav.GoTo = key => Application.Current.Dispatcher.Invoke(() => { var it = Items.FirstOrDefault(i => i.Key == key); if (it != null) Selected = it; });
+            Selected = Items[0];
+        }
+    }
+
+    public class DashboardViewModel : PageViewModel
+    {
+        readonly RingBuffer _cpu = new RingBuffer(), _gpu = new RingBuffer(), _ram = new RingBuffer(), _dl = new RingBuffer(), _ul = new RingBuffer(), _disk = new RingBuffer(), _cpuT = new RingBuffer();
+        public double[] CpuHist { get; private set; } public double[] GpuHist { get; private set; } public double[] RamHist { get; private set; } public double[] DlHist { get; private set; } public double[] UlHist { get; private set; } public double[] DiskHist { get; private set; } public double[] CpuTempHist { get; private set; }
+        Snapshot _s = new Snapshot(); public Snapshot S { get => _s; private set => Set(ref _s, value); }
+        public double CpuLoad => Snapshot.Has(_s.CpuLoad) ? _s.CpuLoad : 0; public double GpuLoad => Snapshot.Has(_s.GpuLoad) ? _s.GpuLoad : 0; public double RamPct => _s.RamPct;
+        static string P(double v, string f = "0", string unit = "") => double.IsNaN(v) ? "n/a" : v.ToString(f) + unit;
+        public string CpuName => _s.CpuName; public string GpuName => _s.GpuName;
+        public string CpuTemp => P(_s.CpuTemp, "0", " °C"); public string CpuClock => P(_s.CpuClock, "0", " MHz"); public string CpuCores => $"{_s.PhysicalCores} cores / {_s.LogicalCores} threads"; public string CpuPower => P(_s.CpuPower, "0.0", " W");
+        public string GpuTemp => P(_s.GpuTemp, "0", " °C"); public string GpuClock => P(_s.GpuClock, "0", " MHz"); public string GpuVram => Snapshot.Has(_s.GpuMemUsedMB) ? (Snapshot.Has(_s.GpuMemTotalMB) ? $"{_s.GpuMemUsedMB:0} / {_s.GpuMemTotalMB:0} MB" : $"{_s.GpuMemUsedMB:0} MB used") : "n/a";
+        public string RamText => $"{Fmt.Bytes(_s.RamUsed)} / {Fmt.Bytes(_s.RamTotal)}"; public string RamFree => Fmt.Bytes(_s.RamAvail) + " available";
+        public string DiskRead => Snapshot.Has(_s.DiskRead) ? Fmt.Rate(_s.DiskRead) : "n/a"; public string DiskWrite => Snapshot.Has(_s.DiskWrite) ? Fmt.Rate(_s.DiskWrite) : "n/a"; public string DiskActive => P(_s.DiskActive, "0", "% active");
+        public string NetDown => Fmt.Mbps(_s.NetDown) + "  (" + Fmt.Rate(_s.NetDown) + ")"; public string NetUp => Fmt.Mbps(_s.NetUp) + "  (" + Fmt.Rate(_s.NetUp) + ")";
+        public string SensorNote => MonitorService.I.SensorNote;
+        string _health = "Measuring..."; public string Health { get => _health; set => Set(ref _health, value); }
+        string _healthSev = "Info"; public string HealthSeverity { get => _healthSev; set => Set(ref _healthSev, value); }
+        string _healthWhy = ""; public string HealthWhy { get => _healthWhy; set => Set(ref _healthWhy, value); }
+        public string WindowsVersion { get; } = SystemService.WindowsVersionText();
+        public string Computer => Environment.MachineName;
+        public string Uptime => $"{(int)SystemService.Uptime.TotalDays}d {SystemService.Uptime.Hours}h {SystemService.Uptime.Minutes}m";
+        public string DrivesText { get; private set; } = "";
+        public ObservableCollection<ProcInfo> TopProcesses { get; } = new ObservableCollection<ProcInfo>();
+        public int ProcessCount { get; private set; }
+        readonly DispatcherTimer _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; bool _vis;
+
+        public DashboardViewModel()
+        {
+            Title = "Dashboard"; Subtitle = "Live performance of your PC";
+            MonitorService.I.Updated += OnUpdate; MonitorService.I.Start();
+            _t.Tick += async (s, e) => await RefreshProcs();
+        }
+        void OnUpdate(Snapshot s)
+        {
+            CpuHist = _cpu.Add(Snapshot.Has(s.CpuLoad) ? s.CpuLoad : 0); GpuHist = _gpu.Add(Snapshot.Has(s.GpuLoad) ? s.GpuLoad : 0); RamHist = _ram.Add(s.RamPct);
+            DlHist = _dl.Add(s.NetDown / 125000.0); UlHist = _ul.Add(s.NetUp / 125000.0); DiskHist = _disk.Add(Snapshot.Has(s.DiskActive) ? s.DiskActive : 0); CpuTempHist = _cpuT.Add(Snapshot.Has(s.CpuTemp) ? s.CpuTemp : 0);
+            S = s; foreach (var n in new[] { nameof(CpuLoad), nameof(GpuLoad), nameof(RamPct), nameof(CpuName), nameof(GpuName), nameof(CpuTemp), nameof(CpuClock), nameof(CpuCores), nameof(CpuPower), nameof(GpuTemp), nameof(GpuClock), nameof(GpuVram), nameof(RamText), nameof(RamFree), nameof(DiskRead), nameof(DiskWrite), nameof(DiskActive), nameof(NetDown), nameof(NetUp), nameof(CpuHist), nameof(GpuHist), nameof(RamHist), nameof(DlHist), nameof(UlHist), nameof(DiskHist), nameof(CpuTempHist), nameof(Uptime), nameof(SensorNote) }) Raise(n);
+            Evaluate(s);
+        }
+        void Evaluate(Snapshot s)
+        {
+            var issues = new List<string>(); string sev = "Good";
+            void W(string m, string v) { issues.Add(m); if (v == "Critical" || sev == "Good") sev = v; }
+            if (Snapshot.Has(s.CpuLoad) && s.CpuLoad > 90) W("CPU is under very heavy load", "Warning");
+            if (s.RamPct > 90) W("RAM is almost full (" + s.RamPct + "%)", "Critical"); else if (s.RamPct > 80) W("RAM usage is high (" + s.RamPct + "%)", "Warning");
+            double t = Math.Max(Snapshot.Has(s.CpuTemp) ? s.CpuTemp : 0, Snapshot.Has(s.GpuTemp) ? s.GpuTemp : 0); if (t >= AppSettings.I.TempWarnC) W($"Temperature is high ({t:0}°C)", "Critical");
+            foreach (var d in System.IO.DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == System.IO.DriveType.Fixed)) { double p = d.AvailableFreeSpace * 100.0 / d.TotalSize; if (p < 8) W($"Drive {d.Name} is almost full ({p:0}% free)", "Critical"); else if (p < 15) W($"Drive {d.Name} is low on space ({p:0}% free)", "Warning"); }
+            Health = sev == "Good" ? "Healthy" : sev == "Warning" ? "Needs attention" : "Action needed"; HealthSeverity = sev; HealthWhy = issues.Count == 0 ? "No problems detected right now." : string.Join("  •  ", issues);
+        }
+        async Task RefreshProcs()
+        {
+            if (!_vis) return;
+            var list = await Task.Run(ProcessService.Snapshot);
+            var drives = await SystemService.DrivesAsync();
+            ProcessCount = list.Count; DrivesText = string.Join("   ", drives.Select(d => $"{d.drive.TrimEnd('\\')} {d.freeGb:0} GB free of {d.totalGb:0}")); Raise(nameof(ProcessCount)); Raise(nameof(DrivesText));
+            var top = list.GroupBy(p => p.Name).Select(g => new ProcInfo { Name = g.Key + (g.Count() > 1 ? " (" + g.Count() + ")" : ""), CpuPct = g.Sum(x => x.CpuPct), MemMB = g.Sum(x => x.MemMB), Protected = g.First().Protected, Pid = g.First().Pid }).OrderByDescending(p => p.CpuPct * 4 + p.MemMB / 50).Take(9).ToList();
+            TopProcesses.Clear(); foreach (var p in top) TopProcesses.Add(p);
+        }
+        public override async void OnShown() { _vis = true; _t.Start(); await RefreshProcs(); }
+        public override void OnHidden() { _vis = false; _t.Stop(); }
+    }
+
+    public class OptimizerViewModel : PageViewModel
+    {
+        public ObservableCollection<Finding> Findings { get; } = new ObservableCollection<Finding>();
+        public ICommand ScanCommand { get; } public ICommand ApplyCommand { get; } public ICommand OneClickCommand { get; } public ICommand OpenHistoryCommand { get; }
+        string _summary = "Press 'Scan my PC' to analyse real system state."; public string Summary { get => _summary; set => Set(ref _summary, value); }
+        public OptimizerViewModel()
+        {
+            Title = "AI PC Optimizer"; Subtitle = "Scan, understand, then apply safe fixes one by one";
+            ScanCommand = new AsyncCommand(ScanAsync); ApplyCommand = new AsyncCommand(o => ApplyAsync(o as Finding)); OneClickCommand = new AsyncCommand(OneClickAsync);
+            OpenHistoryCommand = new RelayCommand(() => Nav.GoTo("maintenance"));
+        }
+        async Task ScanAsync()
+        {
+            IsBusy = true; Findings.Clear(); Summary = "Scanning...";
+            try { var prog = new Progress<string>(m => Status = m); var res = await OptimizerService.ScanAsync(prog); foreach (var f in res) Findings.Add(f); Summary = res.Count == 0 ? "No performance problems found. Your PC looks healthy." : $"{res.Count} finding(s). Nothing has been changed yet."; Status = "Scan finished " + DateTime.Now.ToString("HH:mm"); Db.AddHistory("Optimizer scan", Summary); }
+            finally { IsBusy = false; }
+        }
+        async Task<bool> ApplyOne(Finding f, bool confirm)
+        {
+            if (f == null || f.Apply == null) return false;
+            if (confirm && !string.IsNullOrEmpty(f.ConfirmText) && !Dialogs.Confirm("Apply this fix?", f.ConfirmText, f.Explanation, "Apply")) return false;
+            if (f.NeedsAdmin && !Admin.IsAdmin) { Dialogs.RequireAdmin(f.Title); return false; }
+            try { var (ok, msg) = await f.Apply(); f.Succeeded = ok; f.Result = (ok ? "✔ " : "✖ ") + msg; return ok; }
+            catch (Exception ex) { f.Result = "✖ " + ex.Message; return false; }
+        }
+        async Task ApplyAsync(Finding f) => await ApplyOne(f, true);
+        async Task OneClickAsync()
+        {
+            var safe = Findings.Where(f => f.Safe && f.CanApply && !f.NeedsAdmin).ToList();
+            if (safe.Count == 0) { Dialogs.Info("One-click optimization", Findings.Count == 0 ? "Run a scan first. Only findings marked safe and reversible are applied automatically." : "There are no safe automatic fixes pending. Remaining items need your decision individually."); return; }
+            if (!Dialogs.Confirm("One-click safe optimization", $"This will apply {safe.Count} safe, reversible change(s). Each is logged so you can undo it from Maintenance > Change history. No files are deleted and no services or Defender settings are touched.", string.Join("\n", safe.Select(s => "• " + s.Title)), "Optimize")) return;
+            string rp = "Restore point skipped (needs administrator rights)."; if (Admin.IsAdmin) { var (ok, msg) = await RestoreService.CreateAsync("PC Control Center before optimization"); rp = ok ? "Restore point created." : "Restore point not created: " + msg; }
+            int done = 0; foreach (var f in safe) if (await ApplyOne(f, false)) done++;
+            Summary = $"{done} of {safe.Count} changes applied and verified. {rp}"; Dialogs.Info("Optimization finished", Summary);
+        }
+    }
+}

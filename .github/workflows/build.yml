@@ -1,0 +1,36 @@
+name: build-installer
+on: { push: { branches: [main, master] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Restore
+        run: dotnet restore src/PCControlCenter/PCControlCenter.csproj
+      - name: Test
+        run: dotnet test tests/PCControlCenter.Tests/PCControlCenter.Tests.csproj -c Release
+      - name: Publish self-contained win-x64
+        run: dotnet publish src/PCControlCenter/PCControlCenter.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Dependency audit
+        run: ./tools/Audit-Dependencies.ps1
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\NexusPC.iss'
+      - name: Silent install / uninstall check
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\NEXUS-PC-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\NexusTest' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path C:\NexusTest\PCControlCenter.exe)) { throw "Install failed" }
+          $u = Start-Process C:\NexusTest\unins000.exe -ArgumentList '/VERYSILENT' -Wait -PassThru
+          Start-Sleep 3
+          if (Test-Path C:\NexusTest\PCControlCenter.exe) { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        with: { name: NEXUS-PC-Setup, path: dist/NEXUS-PC-Setup.exe }
+      - name: Publish release (download link)
+        if: github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v2
+        with: { tag_name: latest, name: NEXUS PC (latest build), files: dist/NEXUS-PC-Setup.exe }
