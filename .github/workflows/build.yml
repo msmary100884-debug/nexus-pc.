@@ -4,8 +4,13 @@ permissions: { contents: write }
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: C:\work
     steps:
-      - uses: actions/checkout@v4
+      - name: Clone (repo name has a trailing dot, so actions/checkout cannot be used)
+        working-directory: C:\
+        run: git clone --depth 1 https://github.com/${{ github.repository }} C:\work
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '10.0.x' }
       - name: Restore
@@ -29,8 +34,8 @@ jobs:
           Start-Sleep 3
           if (Test-Path C:\NexusTest\PCControlCenter.exe) { throw "Uninstall failed" }
       - uses: actions/upload-artifact@v4
-        with: { name: NEXUS-PC-Setup, path: dist/NEXUS-PC-Setup.exe }
+        with: { name: NEXUS-PC-Setup, path: C:\work\dist\NEXUS-PC-Setup.exe }
       - name: Publish release (download link)
         if: github.ref_type == 'branch'
         uses: softprops/action-gh-release@v2
-        with: { tag_name: latest, name: NEXUS PC (latest build), files: dist/NEXUS-PC-Setup.exe }
+        with: { tag_name: latest, name: NEXUS PC (latest build), files: C:\work\dist\NEXUS-PC-Setup.exe }
