@@ -13,68 +13,37 @@
 
   <!-- ================= DASHBOARD ================= -->
   <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel>
-        <Border Style="{StaticResource Card}">
-          <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Ellipse Width="16" Height="16" Margin="0,0,14,0" VerticalAlignment="Center" Fill="{Binding HealthSeverity, Converter={StaticResource SevBrush}}"/>
-            <StackPanel Grid.Column="1"><TextBlock Text="{Binding Health}" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="{Binding HealthWhy}" Style="{StaticResource Sub}"/></StackPanel>
-            <StackPanel Grid.Column="2" HorizontalAlignment="Right"><TextBlock Text="{Binding WindowsVersion}"/><TextBlock Style="{StaticResource Lbl}"><Run Text="Uptime "/><Run Text="{Binding Uptime, Mode=OneWay}"/><Run Text="   Processes "/><Run Text="{Binding ProcessCount, Mode=OneWay}"/></TextBlock><TextBlock Style="{StaticResource Lbl}" Text="{Binding DrivesText}"/></StackPanel>
-          </Grid>
-        </Border>
-        <Border Style="{StaticResource Card}" Visibility="{Binding SensorNote, Converter={StaticResource N2V}}" Background="#33FFB020"><TextBlock Text="{Binding SensorNote}" TextWrapping="Wrap"/></Border>
-        <UniformGrid Columns="3">
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="CPU" Style="{StaticResource H1}"/>
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <ctl:RingGauge Width="100" Height="100" Value="{Binding CpuLoad}" Stroke="{DynamicResource AccentBrush}"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding CpuName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding CpuCores}"/>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="Temp  "/><Run Text="{Binding CpuTemp, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="Clock "/><Run Text="{Binding CpuClock, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="Power "/><Run Text="{Binding CpuPower, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock></StackPanel></Grid>
-            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding CpuHist}" Stroke="{DynamicResource AccentBrush}"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="GPU" Style="{StaticResource H1}"/>
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <ctl:RingGauge Width="100" Height="100" Value="{Binding GpuLoad}" Stroke="#A78BFA"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding GpuName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="Temp  "/><Run Text="{Binding GpuTemp, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="Clock "/><Run Text="{Binding GpuClock, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock>
-                <TextBlock Style="{StaticResource Lbl}"><Run Text="VRAM  "/><Run Text="{Binding GpuVram, Mode=OneWay}" Foreground="{DynamicResource TextBrush}"/></TextBlock></StackPanel></Grid>
-            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding GpuHist}" Stroke="#A78BFA"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="Memory" Style="{StaticResource H1}"/>
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <ctl:RingGauge Width="100" Height="100" Value="{Binding RamPct}" Stroke="#34D399"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding RamText}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding RamFree}"/></StackPanel></Grid>
-            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding RamHist}" Stroke="#34D399"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="Disk" Style="{StaticResource H1}"/>
-            <TextBlock><Run Text="Read  " Foreground="{DynamicResource SubTextBrush}"/><Run Text="{Binding DiskRead, Mode=OneWay}"/></TextBlock>
-            <TextBlock><Run Text="Write " Foreground="{DynamicResource SubTextBrush}"/><Run Text="{Binding DiskWrite, Mode=OneWay}"/></TextBlock>
-            <TextBlock Style="{StaticResource Lbl}" Text="{Binding DiskActive}"/>
-            <ctl:LiveChart Height="60" Margin="0,10,0,0" Values="{Binding DiskHist}" Stroke="#FBBF24"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="Network" Style="{StaticResource H1}"/>
-            <TextBlock><Run Text="▼ " Foreground="#34D399"/><Run Text="{Binding NetDown, Mode=OneWay}"/></TextBlock>
-            <TextBlock><Run Text="▲ " Foreground="#F472B6"/><Run Text="{Binding NetUp, Mode=OneWay}"/></TextBlock>
-            <ctl:LiveChart Height="60" Margin="0,10,0,0" AutoScale="True" Values="{Binding DlHist}" Stroke="#34D399"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel>
-            <TextBlock Text="System" Style="{StaticResource H1}"/>
-            <TextBlock Text="{Binding Computer}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding WindowsVersion}" TextWrapping="Wrap"/>
-            <TextBlock Style="{StaticResource Lbl}" Text="{Binding CpuName}" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Lbl}" Text="{Binding GpuName}" TextWrapping="Wrap"/>
-            <TextBlock Style="{StaticResource Lbl}" Text="{Binding RamText}"/></StackPanel></Border>
-        </UniformGrid>
-        <Border Style="{StaticResource Card}">
-          <StackPanel><TextBlock Text="Running processes (top by activity)" Style="{StaticResource H1}"/>
-            <DataGrid ItemsSource="{Binding TopProcesses}" Height="300" CanUserSortColumns="True">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="90"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="110"/><DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="160"/>
-              </DataGrid.Columns></DataGrid></StackPanel>
-        </Border>
-      </StackPanel>
-    </ScrollViewer>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Style="{StaticResource Card}"><Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid Width="130" Height="130"><ctl:RingGauge Value="{Binding Score}" Stroke="{DynamicResource AccentBrush}"/><TextBlock Text="{Binding Score}" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="PC health" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="{Binding ScoreText}" Style="{StaticResource Sub}" FontSize="15"/><TextBlock Text="{Binding Health}" Style="{StaticResource Lbl}" Margin="0,6,0,0"/></StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center"><Button Style="{StaticResource AccentButton}" Content="Smart Scan" FontSize="18" Padding="34,14" Command="{Binding SmartScanCommand}" Margin="0,0,0,8"/><Button Content="Fix everything safe" Padding="34,10" Command="{Binding FixAllCommand}"/></StackPanel>
+      </Grid></Border>
+      <UniformGrid Columns="4">
+        <Button Command="{Binding CleanAllCommand}" Margin="0,0,16,16" Padding="12,18"><StackPanel><TextBlock Text="🧹" FontSize="28" HorizontalAlignment="Center"/><TextBlock Text="Clean junk" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Free up disk space" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Button>
+        <Button Command="{Binding UpdateDriversCommand}" Margin="0,0,16,16" Padding="12,18"><StackPanel><TextBlock Text="🔄" FontSize="28" HorizontalAlignment="Center"/><TextBlock Text="Update drivers" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Opens Windows Update" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Button>
+        <Button Command="{Binding ThreatScanCommand}" Margin="0,0,16,16" Padding="12,18"><StackPanel><TextBlock Text="🛡" FontSize="28" HorizontalAlignment="Center"/><TextBlock Text="Scan for threats" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Microsoft Defender" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Button>
+        <Button Command="{Binding GoCommand}" CommandParameter="startup" Margin="0,0,16,16" Padding="12,18"><StackPanel><TextBlock Text="🚀" FontSize="28" HorizontalAlignment="Center"/><TextBlock Text="Speed up startup" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Choose what launches" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Button>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="What's slowing your PC" Style="{StaticResource H1}"/>
+        <TextBlock Text="Press Smart Scan to find out." Style="{StaticResource Sub}"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Sub}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Opt.Findings.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+        <ItemsControl ItemsSource="{Binding Opt.Findings}"><ItemsControl.ItemTemplate><DataTemplate>
+          <Grid Margin="0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Ellipse Width="12" Height="12" Margin="0,5,12,0" VerticalAlignment="Top" Fill="{Binding Severity, Converter={StaticResource SevBrush}}"/>
+            <StackPanel Grid.Column="1"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Explanation}" Style="{StaticResource Sub}" FontSize="12"/><TextBlock Text="{Binding Result}" Foreground="{DynamicResource AccentBrush}"/></StackPanel>
+            <Button Grid.Column="2" Content="{Binding ActionText}" Visibility="{Binding CanApply, Converter={StaticResource B2V}}" Command="{Binding DataContext.Opt.ApplyCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}"/></Grid>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      <UniformGrid Columns="4">
+        <Border Style="{StaticResource Card}" Padding="14"><StackPanel HorizontalAlignment="Center"><ctl:RingGauge Width="80" Height="80" Value="{Binding CpuLoad}" Stroke="{DynamicResource AccentBrush}"/><TextBlock Text="Processor" HorizontalAlignment="Center" Margin="0,6,0,0"/><TextBlock Text="{Binding CpuTemp}" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}" Padding="14"><StackPanel HorizontalAlignment="Center"><ctl:RingGauge Width="80" Height="80" Value="{Binding RamPct}" Stroke="#34D399"/><TextBlock Text="Memory" HorizontalAlignment="Center" Margin="0,6,0,0"/><TextBlock Text="{Binding RamText}" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}" Padding="14"><StackPanel HorizontalAlignment="Center"><ctl:RingGauge Width="80" Height="80" Value="{Binding GpuLoad}" Stroke="#A78BFA"/><TextBlock Text="Graphics" HorizontalAlignment="Center" Margin="0,6,0,0"/><TextBlock Text="{Binding GpuTemp}" Style="{StaticResource Lbl}" HorizontalAlignment="Center"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}" Padding="14"><StackPanel HorizontalAlignment="Center"><TextBlock Text="💾" FontSize="40" HorizontalAlignment="Center"/><TextBlock Text="Storage" HorizontalAlignment="Center" Margin="0,6,0,0"/><TextBlock Text="{Binding DrivesText}" Style="{StaticResource Lbl}" TextWrapping="Wrap" HorizontalAlignment="Center"/></StackPanel></Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Apps using the most resources" Style="{StaticResource H1}"/>
+        <DataGrid ItemsSource="{Binding TopProcesses}" MaxHeight="230"><DataGrid.Columns><DataGridTextColumn Header="App" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="CPU" Binding="{Binding CpuText}" Width="80"/><DataGridTextColumn Header="Memory" Binding="{Binding MemText}" Width="110"/></DataGrid.Columns></DataGrid></StackPanel></Border>
+    </StackPanel></ScrollViewer>
   </DataTemplate>
 
   <!-- ================= OPTIMIZER ================= -->

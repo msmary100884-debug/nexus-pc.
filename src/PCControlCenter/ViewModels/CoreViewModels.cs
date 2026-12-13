@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -65,9 +66,53 @@ namespace PCControlCenter.ViewModels
         public int ProcessCount { get; private set; }
         readonly DispatcherTimer _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; bool _vis;
 
+
+        // ---- Smart dashboard (AVG-style one-click actions) ----
+        public OptimizerViewModel Opt => (OptimizerViewModel)MainViewModel.I.Items.First(i => i.Key == "optimizer").Page;
+        int _score = 100; public int Score { get => _score; set => Set(ref _score, value); }
+        string _scoreText = "Run a Smart Scan to check your PC"; public string ScoreText { get => _scoreText; set => Set(ref _scoreText, value); }
+        public ICommand SmartScanCommand { get; } public ICommand FixAllCommand { get; } public ICommand CleanAllCommand { get; } public ICommand UpdateDriversCommand { get; } public ICommand ThreatScanCommand { get; } public ICommand GoCommand { get; }
+
+        async Task<(bool ok, string msg)> CleanAllAsync()
+        {
+            long freed = 0; int n = 0;
+            foreach (var c in CleanerService.Categories().Where(c => c.Selected && (!c.NeedsAdmin || Admin.IsAdmin))) { var r = await CleanerService.CleanAsync(c, CancellationToken.None); freed += r.freed; n++; }
+            Db.AddHistory("Cleaner", "Smart clean freed " + Fmt.Bytes(freed));
+            return (true, "Freed " + Fmt.Bytes(freed) + " from " + n + " locations.");
+        }
+        async Task SmartScanAsync()
+        {
+            IsBusy = true; ScoreText = "Scanning..."; var list = Opt.Findings; list.Clear();
+            try
+            {
+                Status = "Checking system settings and startup..."; foreach (var f in await OptimizerService.ScanAsync(new Progress<string>(m => Status = m))) list.Add(f);
+                Status = "Measuring junk files..."; long junk = 0;
+                foreach (var c in CleanerService.Categories().Where(c => c.Selected && (!c.NeedsAdmin || Admin.IsAdmin))) { await CleanerService.ScanAsync(c, CancellationToken.None); junk += c.Bytes; }
+                if (junk > 200L * 1024 * 1024) list.Add(new Finding { Title = "Junk files: " + Fmt.Bytes(junk), Category = "Cleanup", Severity = junk > 2L * 1024 * 1024 * 1024 ? "Warning" : "Info", Explanation = "Temporary files and caches that Windows and apps can recreate. Removing them frees disk space.", ActionText = "Clean now", ConfirmText = "Delete temporary files and caches (about " + Fmt.Bytes(junk) + ")? Your documents and downloads are not touched.", Safe = false, Apply = CleanAllAsync });
+                Status = "Checking drivers..."; var bad = await DriverService.MissingAsync();
+                if (bad.Count > 0) list.Add(new Finding { Title = bad.Count + " device(s) have driver problems", Category = "Drivers", Severity = "Warning", Explanation = string.Join(", ", bad.Take(3).Select(b => b.Device)), ActionText = "Open Windows Update", Safe = false, Apply = () => { OpenUpdates(); return Task.FromResult((true, "Opened Windows Update. Install any driver updates listed there.")); } });
+                int pen = 0; foreach (var f in list) pen += f.Severity == "Critical" ? 18 : f.Severity == "Warning" ? 9 : 3;
+                Score = Math.Max(0, 100 - pen); ScoreText = list.Count == 0 ? "Your PC looks great. Nothing to fix." : list.Count + " thing(s) found. Press Fix everything for the safe ones.";
+                Db.AddHistory("Smart scan", ScoreText);
+            }
+            catch (Exception ex) { ScoreText = "Scan failed: " + ex.Message; Logger.Error("Smart scan", ex); }
+            finally { IsBusy = false; Status = ""; }
+        }
+        static void OpenUpdates() { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate-optionalupdates") { UseShellExecute = true }); } catch { } }
+
         public DashboardViewModel()
         {
-            Title = "Dashboard"; Subtitle = "Live performance of your PC";
+            Title = "Home"; Subtitle = "Scan, fix and speed up your PC";
+            SmartScanCommand = new AsyncCommand(SmartScanAsync);
+            FixAllCommand = new RelayCommand(() => Opt.OneClickCommand.Execute(null));
+            CleanAllCommand = new AsyncCommand(async () =>
+            {
+                if (!Dialogs.Confirm("Clean junk files", "Delete temporary files and caches that apps can recreate? Documents and downloads are not touched.", null, "Clean")) return;
+                IsBusy = true; try { var r = await CleanAllAsync(); Status = r.msg; Dialogs.Info("Cleanup finished", r.msg); } finally { IsBusy = false; }
+            });
+            UpdateDriversCommand = new RelayCommand(OpenUpdates);
+            ThreatScanCommand = new AsyncCommand(async () => { IsBusy = true; Status = "Running Microsoft Defender quick scan..."; try { var r = await SecurityService.ScanAsync("Quick", null, CancellationToken.None); Status = r.message; Dialogs.Info(r.ok ? "Scan finished" : "Scan problem", r.message); } finally { IsBusy = false; } });
+            GoCommand = new RelayCommand(o => Nav.GoTo(o as string));
             MonitorService.I.Updated += OnUpdate; MonitorService.I.Start();
             _t.Tick += async (s, e) => await RefreshProcs();
         }
