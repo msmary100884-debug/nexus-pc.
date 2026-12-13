@@ -20,6 +20,15 @@ namespace PCControlCenter
         {
             base.OnStartup(e);
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            // Let the mouse wheel scroll the page when the pointer is over a table or list.
+            EventManager.RegisterClassHandler(typeof(System.Windows.Controls.DataGrid), UIElement.PreviewMouseWheelEvent, new System.Windows.Input.MouseWheelEventHandler((sd, ev) =>
+            {
+                if (ev.Handled || !(sd is System.Windows.Controls.DataGrid dg)) return;
+                var sv = dg.Parent as UIElement; DependencyObject o = dg; System.Windows.Controls.ScrollViewer outer = null;
+                while ((o = System.Windows.Media.VisualTreeHelper.GetParent(o)) != null) if (o is System.Windows.Controls.ScrollViewer x && !ReferenceEquals(x, dg)) { outer = x; break; }
+                if (outer == null) return;
+                ev.Handled = true; outer.ScrollToVerticalOffset(outer.VerticalOffset - ev.Delta);
+            }));
             DispatcherUnhandledException += (s, a) => { Logger.Error("UI exception", a.Exception); Dialogs.Error("Unexpected error", a.Exception.Message + "\n\nDetails were written to the log folder."); a.Handled = true; };
             AppDomain.CurrentDomain.UnhandledException += (s, a) => Logger.Error("Fatal", a.ExceptionObject as Exception);
             TaskScheduler.UnobservedTaskException += (s, a) => { Logger.Error("Task exception", a.Exception); a.SetObserved(); };
