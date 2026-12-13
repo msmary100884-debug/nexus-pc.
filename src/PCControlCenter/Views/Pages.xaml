@@ -28,7 +28,7 @@
       </UniformGrid>
       <Border Style="{StaticResource Card}"><StackPanel>
         <TextBlock Text="What's slowing your PC" Style="{StaticResource H1}"/>
-        <TextBlock Text="Press Smart Scan to find out." Style="{StaticResource Sub}"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Sub}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Opt.Findings.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+        <TextBlock Text="Press Smart Scan to find out."><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Sub}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Opt.Findings.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
         <ItemsControl ItemsSource="{Binding Opt.Findings}"><ItemsControl.ItemTemplate><DataTemplate>
           <Grid Margin="0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Ellipse Width="12" Height="12" Margin="0,5,12,0" VerticalAlignment="Top" Fill="{Binding Severity, Converter={StaticResource SevBrush}}"/>
