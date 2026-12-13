@@ -73,10 +73,26 @@ namespace PCControlCenter.ViewModels
         string _scoreText = "Run a Smart Scan to check your PC"; public string ScoreText { get => _scoreText; set => Set(ref _scoreText, value); }
         public ICommand SmartScanCommand { get; } public ICommand FixAllCommand { get; } public ICommand CleanAllCommand { get; } public ICommand UpdateDriversCommand { get; } public ICommand ThreatScanCommand { get; } public ICommand GoCommand { get; }
 
+        // Only caches/temp files that apps recreate. Never the Recycle Bin, update cache or personal folders.
+        static IEnumerable<CleanCategory> SafeCats() { var ok = new[] { "usertemp", "wintemp", "wincache", "browser", "thumbs" }; return CleanerService.Categories().Where(c => ok.Contains(c.Id) && (!c.NeedsAdmin || Admin.IsAdmin)); }
+        public ICommand DuplicatesCommand { get; }
+        async Task DuplicatesAsync()
+        {
+            IsBusy = true;
+            try
+            {
+                var r = await CleanerService.PersonalDuplicatesAsync(new Progress<string>(m => Status = m), CancellationToken.None); var del = r.Where(x => x.Selected).ToList();
+                if (del.Count == 0) { Status = "No duplicate files found in Documents, Pictures, Videos, Music, Desktop or Downloads."; Dialogs.Info("Duplicates", Status); return; }
+                long bytes = del.Sum(x => x.Size);
+                if (!Dialogs.Confirm("Remove duplicate files", $"Found {del.Count} extra copies using {Fmt.Bytes(bytes)}. One copy of every file is kept. The extra copies go to the Recycle Bin, so you can restore them.", null, "Remove duplicates")) { Status = ""; return; }
+                var (ok, bad) = CleanerService.Recycle(del.Select(x => x.Path)); Status = $"{ok} duplicate(s) moved to the Recycle Bin" + (bad > 0 ? $", {bad} could not be moved." : "."); Dialogs.Info("Done", Status);
+            }
+            finally { IsBusy = false; }
+        }
         async Task<(bool ok, string msg)> CleanAllAsync()
         {
             long freed = 0; int n = 0;
-            foreach (var c in CleanerService.Categories().Where(c => c.Selected && (!c.NeedsAdmin || Admin.IsAdmin))) { var r = await CleanerService.CleanAsync(c, CancellationToken.None); freed += r.freed; n++; }
+            foreach (var c in SafeCats()) { var r = await CleanerService.CleanAsync(c, CancellationToken.None); freed += r.freed; n++; }
             Db.AddHistory("Cleaner", "Smart clean freed " + Fmt.Bytes(freed));
             return (true, "Freed " + Fmt.Bytes(freed) + " from " + n + " locations.");
         }
@@ -87,7 +103,7 @@ namespace PCControlCenter.ViewModels
             {
                 Status = "Checking system settings and startup..."; foreach (var f in await OptimizerService.ScanAsync(new Progress<string>(m => Status = m))) list.Add(f);
                 Status = "Measuring junk files..."; long junk = 0;
-                foreach (var c in CleanerService.Categories().Where(c => c.Selected && (!c.NeedsAdmin || Admin.IsAdmin))) { await CleanerService.ScanAsync(c, CancellationToken.None); junk += c.Bytes; }
+                foreach (var c in SafeCats()) { await CleanerService.ScanAsync(c, CancellationToken.None); junk += c.Bytes; }
                 if (junk > 200L * 1024 * 1024) list.Add(new Finding { Title = "Junk files: " + Fmt.Bytes(junk), Category = "Cleanup", Severity = junk > 2L * 1024 * 1024 * 1024 ? "Warning" : "Info", Explanation = "Temporary files and caches that Windows and apps can recreate. Removing them frees disk space.", ActionText = "Clean now", ConfirmText = "Delete temporary files and caches (about " + Fmt.Bytes(junk) + ")? Your documents and downloads are not touched.", Safe = false, Apply = CleanAllAsync });
                 Status = "Checking drivers..."; var bad = await DriverService.MissingAsync();
                 if (bad.Count > 0) list.Add(new Finding { Title = bad.Count + " device(s) have driver problems", Category = "Drivers", Severity = "Warning", Explanation = string.Join(", ", bad.Take(3).Select(b => b.Device)), ActionText = "Open Windows Update", Safe = false, Apply = () => { OpenUpdates(); return Task.FromResult((true, "Opened Windows Update. Install any driver updates listed there.")); } });
@@ -110,7 +126,7 @@ namespace PCControlCenter.ViewModels
                 if (!Dialogs.Confirm("Clean junk files", "Delete temporary files and caches that apps can recreate? Documents and downloads are not touched.", null, "Clean")) return;
                 IsBusy = true; try { var r = await CleanAllAsync(); Status = r.msg; Dialogs.Info("Cleanup finished", r.msg); } finally { IsBusy = false; }
             });
-            UpdateDriversCommand = new RelayCommand(OpenUpdates);
+            UpdateDriversCommand = new RelayCommand(OpenUpdates); DuplicatesCommand = new AsyncCommand(DuplicatesAsync);
             ThreatScanCommand = new AsyncCommand(async () => { IsBusy = true; Status = "Running Microsoft Defender quick scan..."; try { var r = await SecurityService.ScanAsync("Quick", null, CancellationToken.None); Status = r.message; Dialogs.Info(r.ok ? "Scan finished" : "Scan problem", r.message); } finally { IsBusy = false; } });
             GoCommand = new RelayCommand(o => Nav.GoTo(o as string));
             MonitorService.I.Updated += OnUpdate; MonitorService.I.Start();

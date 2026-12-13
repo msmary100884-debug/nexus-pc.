@@ -19,6 +19,7 @@ namespace PCControlCenter
         protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             DispatcherUnhandledException += (s, a) => { Logger.Error("UI exception", a.Exception); Dialogs.Error("Unexpected error", a.Exception.Message + "\n\nDetails were written to the log folder."); a.Handled = true; };
             AppDomain.CurrentDomain.UnhandledException += (s, a) => Logger.Error("Fatal", a.ExceptionObject as Exception);
             TaskScheduler.UnobservedTaskException += (s, a) => { Logger.Error("Task exception", a.Exception); a.SetObserved(); };

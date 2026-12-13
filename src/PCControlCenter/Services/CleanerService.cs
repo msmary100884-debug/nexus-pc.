@@ -164,6 +164,39 @@ namespace PCControlCenter.Services
             return result;
         }, ct);
 
+        /// <summary>One-button duplicate finder: only personal folders, keeps one copy per group (prefers one outside Downloads, then the oldest).</summary>
+        public static Task<List<FileEntry>> PersonalDuplicatesAsync(IProgress<string> prog, CancellationToken ct) => Task.Run(() =>
+        {
+            var roots = new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.DesktopDirectory }
+                .Select(Environment.GetFolderPath).Append(Path.Combine(UP, "Downloads")).Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var bySize = new Dictionary<long, List<FileInfo>>(); int n = 0;
+            foreach (var root in roots)
+                foreach (var f in new DirectoryInfo(root).EnumerateFiles("*", Opt()))
+                {
+                    ct.ThrowIfCancellationRequested(); if (++n % 2000 == 0) prog?.Report("Indexed " + n.ToString("N0") + " files...");
+                    try
+                    {
+                        if (f.Length < 1048576 || Skippable(f.FullName) || f.FullName.IndexOf(@"\.git", StringComparison.OrdinalIgnoreCase) >= 0 || f.FullName.IndexOf(@"
+ode_modules", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        if (!bySize.TryGetValue(f.Length, out var l)) bySize[f.Length] = l = new List<FileInfo>(); l.Add(f);
+                    }
+                    catch { }
+                }
+            var result = new List<FileEntry>(); int group = 0, k = 0; var cands = bySize.Where(x => x.Value.Count > 1).ToList(); string dl = Path.Combine(UP, "Downloads") + "\\";
+            foreach (var kv in cands)
+            {
+                ct.ThrowIfCancellationRequested(); prog?.Report($"Comparing files {++k}/{cands.Count}...");
+                var byHash = new Dictionary<string, List<FileInfo>>();
+                foreach (var f in kv.Value) { try { string h = HashFile(f.FullName); if (!byHash.TryGetValue(h, out var l)) byHash[h] = l = new List<FileInfo>(); l.Add(f); } catch { } }
+                foreach (var g in byHash.Values.Where(v => v.Count > 1))
+                {
+                    group++; var ordered = g.OrderBy(x => x.FullName.StartsWith(dl, StringComparison.OrdinalIgnoreCase) ? 1 : 0).ThenBy(x => x.LastWriteTime).ToList();
+                    for (int i = 0; i < ordered.Count; i++) result.Add(new FileEntry { Path = ordered[i].FullName, Size = ordered[i].Length, Modified = ordered[i].LastWriteTime, Group = group, Selected = i > 0 });
+                }
+            }
+            return result;
+        }, ct);
+
         static string HashFile(string path)
         {
             using var sha = SHA256.Create(); using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
