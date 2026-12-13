@@ -16,8 +16,9 @@ namespace PCControlCenter.Data
         void Put(string v, [CallerMemberName] string k = null) { Db.SetSetting(k, v); Raise(k); }
 
         public string Theme { get => S("Dark"); set => Put(value); }
-        public string AccentHex { get => S("#00C8FF"); set => Put(value); }
+        public string AccentHex { get => S("#2BE4FF"); set => Put(value); }
         public bool MinimizeToTray { get => B(true); set => Put(value ? "1" : "0"); }
+        public bool Animations { get => B(true); set => Put(value ? "1" : "0"); }
         public bool StartMinimized { get => B(false); set => Put(value ? "1" : "0"); }
         public bool NotificationsEnabled { get => B(true); set => Put(value ? "1" : "0"); }
         public int MonitorIntervalMs { get => N(1000); set => Put(value.ToString()); }

@@ -14,6 +14,8 @@
       <core:SeverityBrush x:Key="SevBrush"/>
       <!-- Default brushes (replaced at startup by ThemeManager) -->
       <SolidColorBrush x:Key="AccentBrush" Color="#00C8FF"/>
+      <SolidColorBrush x:Key="AccentGlossBrush" Color="#00C8FF"/>
+      <SolidColorBrush x:Key="GlossRimBrush" Color="#55FFFFFF"/>
       <SolidColorBrush x:Key="AccentSoftBrush" Color="#3300C8FF"/>
       <SolidColorBrush x:Key="BgSolidBrush" Color="#0E101A"/>
       <SolidColorBrush x:Key="BgBrush" Color="#0E101A"/>

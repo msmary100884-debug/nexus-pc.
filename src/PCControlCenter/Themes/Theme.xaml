@@ -3,16 +3,16 @@
 
   <!-- ===== Buttons ===== -->
   <Style x:Key="AccentButton" TargetType="Button">
-    <Setter Property="Foreground" Value="#0B0E18"/>
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Foreground" Value="#06222E"/>
+    <Setter Property="Background" Value="{DynamicResource AccentGlossBrush}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="Padding" Value="16,8"/>
+    <Setter Property="Padding" Value="18,9"/>
     <Setter Property="Margin" Value="0,0,8,0"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+          <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True" BorderThickness="1" BorderBrush="{DynamicResource GlossRimBrush}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -33,7 +33,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+          <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -55,10 +55,10 @@
     <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="14"/>
-    <Setter Property="Padding" Value="16"/>
-    <Setter Property="Margin" Value="0,0,12,12"/>
-    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.25" Color="Black"/></Setter.Value></Setter>
+    <Setter Property="CornerRadius" Value="28"/>
+    <Setter Property="Padding" Value="22"/>
+    <Setter Property="Margin" Value="0,0,16,16"/>
+    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="34" ShadowDepth="6" Opacity="0.28" Color="#001A33"/></Setter.Value></Setter>
     <Style.Triggers>
       <EventTrigger RoutedEvent="Border.Loaded">
         <BeginStoryboard><Storyboard>
@@ -67,26 +67,26 @@
       </EventTrigger>
     </Style.Triggers>
   </Style>
-  <Style x:Key="H1" TargetType="TextBlock"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+  <Style x:Key="H1" TargetType="TextBlock"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
   <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
   <Style x:Key="Big" TargetType="TextBlock"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
 
   <!-- ===== Navigation ===== -->
   <Style x:Key="NavItem" TargetType="ListBoxItem">
-    <Setter Property="Padding" Value="12,10"/><Setter Property="Margin" Value="8,2"/><Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="4,2"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
           <Grid>
-            <Border x:Name="bg" CornerRadius="10" Background="Transparent"/>
-            <Border x:Name="bar" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left" Margin="2,0,0,0" Background="{DynamicResource AccentBrush}" Opacity="0"/>
+            <Border x:Name="bg" CornerRadius="20" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"/>
+            <Border x:Name="bar" Width="9" Height="9" CornerRadius="5" HorizontalAlignment="Right" Margin="0,0,14,0" Background="{DynamicResource AccentBrush}" Opacity="0"/>
             <ContentPresenter Margin="{TemplateBinding Padding}"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource PanelBrush}"/></Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="bg" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+              <Setter TargetName="bg" Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource GlossRimBrush}"/>
               <Setter TargetName="bar" Property="Opacity" Value="1"/>
             </Trigger>
           </ControlTemplate.Triggers>
@@ -142,7 +142,7 @@
   </Style>
 
   <ControlTemplate x:Key="ComboToggle" TargetType="ToggleButton">
-    <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="8">
+    <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="16">
       <Grid><Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource SubTextBrush}" StrokeThickness="1.6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/></Grid>
     </Border>
   </ControlTemplate>
@@ -155,7 +155,7 @@
             <ToggleButton Template="{StaticResource ComboToggle}" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press" Focusable="False"/>
             <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="10,0,28,0" VerticalAlignment="Center" IsHitTestVisible="False" TextElement.Foreground="{TemplateBinding Foreground}"/>
             <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-              <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="8" Margin="0,4,0,0" Padding="4">
+              <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="300" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="16" Margin="0,4,0,0" Padding="4">
                 <ScrollViewer><ItemsPresenter/></ScrollViewer>
               </Border>
             </Popup>
@@ -185,8 +185,8 @@
       <Setter.Value>
         <ControlTemplate TargetType="ProgressBar">
           <Grid>
-            <Border CornerRadius="4" Background="{DynamicResource InputBrush}"/>
-            <Border x:Name="PART_Track"><Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/></Border>
+            <Border CornerRadius="6" Background="{DynamicResource InputBrush}"/>
+            <Border x:Name="PART_Track"><Border x:Name="PART_Indicator" CornerRadius="6" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/></Border>
           </Grid>
         </ControlTemplate>
       </Setter.Value>
