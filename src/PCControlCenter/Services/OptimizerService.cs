@@ -9,7 +9,7 @@ namespace PCControlCenter.Services
 {
     public class Finding : ObservableObject
     {
-        public string Title { get; set; } public string Category { get; set; } public string Severity { get; set; } = "Info"; public string Explanation { get; set; }
+        public string Title { get; set; } public string Value { get; set; } public string Group { get; set; } public string Category { get; set; } public string Severity { get; set; } = "Info"; public string Explanation { get; set; }
         public string ActionText { get; set; } public string ConfirmText { get; set; } public bool Safe { get; set; } public bool NeedsAdmin { get; set; }
         public Func<Task<(bool ok, string msg)>> Apply { get; set; }
         string _res; public string Result { get => _res; set { Set(ref _res, value); Raise(nameof(CanApply)); } }

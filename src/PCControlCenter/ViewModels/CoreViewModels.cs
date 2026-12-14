@@ -96,23 +96,82 @@ namespace PCControlCenter.ViewModels
             Db.AddHistory("Cleaner", "Smart clean freed " + Fmt.Bytes(freed));
             return (true, "Freed " + Fmt.Bytes(freed) + " from " + n + " locations.");
         }
+        public class TuneStep : ObservableObject
+        {
+            public string Name { get; set; }
+            int _c; public int Count { get => _c; set { Set(ref _c, value); Raise(nameof(Status)); Raise(nameof(IsOk)); } }
+            bool _sc; public bool Scanned { get => _sc; set { Set(ref _sc, value); Raise(nameof(Status)); Raise(nameof(IsOk)); } }
+            bool _sel; public bool IsSelected { get => _sel; set => Set(ref _sel, value); }
+            public bool IsOk => Scanned && Count == 0;
+            public string Status => !Scanned ? "Not scanned" : Count == 0 ? "Looking good" : "Issues found";
+        }
+        const string GOs = "Operating system", GVir = "Viruses & other malware", GAdv = "Advanced issues", GPerf = "Performance issues";
+        public ObservableCollection<TuneStep> Steps { get; } = new ObservableCollection<TuneStep> { new TuneStep { Name = GOs }, new TuneStep { Name = GVir }, new TuneStep { Name = GAdv }, new TuneStep { Name = GPerf } };
+        public ObservableCollection<Finding> Shown { get; } = new ObservableCollection<Finding>();
+        TuneStep _step; public TuneStep SelectedStep { get => _step; set { if (value == null) return; if (_step != null) _step.IsSelected = false; if (Set(ref _step, value)) { value.IsSelected = true; Refilter(); } } }
+        string _headline = ""; public string Headline { get => _headline; set => Set(ref _headline, value); }
+        string _headSub = ""; public string HeadSub { get => _headSub; set => Set(ref _headSub, value); }
+        bool _scanned; public bool Scanned { get => _scanned; set => Set(ref _scanned, value); }
+        public ICommand StepCommand { get; }
+        void Refilter()
+        {
+            Shown.Clear(); if (_step == null) return; foreach (var f in Opt.Findings.Where(f => f.Group == _step.Name)) Shown.Add(f);
+            Headline = _step.Count == 0 ? _step.Name + ": looking good" : _step.Count + (_step.Name == GPerf ? " performance" : _step.Name == GVir ? " security" : _step.Name == GOs ? " system" : " advanced") + (_step.Count == 1 ? " issue found" : " issues found");
+            HeadSub = _step.Count == 0 ? "Nothing to fix here." : _step.Name == GPerf ? "These items take up disk space and slow your PC down. Fixing them is safe." : "Review each item below and press its button to fix it.";
+        }
+        static string GroupOf(string cat) { switch (cat) { case "System": case "Power plan": return GOs; case "Security": return GVir; case "Startup": case "Junk files": return GPerf; default: return GAdv; } }
+
         async Task SmartScanAsync()
         {
-            IsBusy = true; ScoreText = "Scanning..."; var list = Opt.Findings; list.Clear();
+            IsBusy = true; Scanned = false; var list = Opt.Findings; list.Clear(); Shown.Clear(); foreach (var st in Steps) st.Scanned = false; ScoreText = "Scanning...";
             try
             {
-                Status = "Checking system settings and startup..."; foreach (var f in await OptimizerService.ScanAsync(new Progress<string>(m => Status = m))) list.Add(f);
-                Status = "Measuring junk files..."; long junk = 0;
-                foreach (var c in SafeCats()) { await CleanerService.ScanAsync(c, CancellationToken.None); junk += c.Bytes; }
-                if (junk > 200L * 1024 * 1024) list.Add(new Finding { Title = "Junk files: " + Fmt.Bytes(junk), Category = "Cleanup", Severity = junk > 2L * 1024 * 1024 * 1024 ? "Warning" : "Info", Explanation = "Temporary files and caches that Windows and apps can recreate. Removing them frees disk space.", ActionText = "Clean now", ConfirmText = "Delete temporary files and caches (about " + Fmt.Bytes(junk) + ")? Your documents and downloads are not touched.", Safe = false, Apply = CleanAllAsync });
+                Status = "Checking system settings and startup...";
+                foreach (var f in await OptimizerService.ScanAsync(new Progress<string>(m => Status = m))) { if (f.Category == "Junk files") continue; f.Group = GroupOf(f.Category); list.Add(f); }
+
+                Status = "Checking Microsoft Defender...";
+                try
+                {
+                    var st = await SecurityService.StatusAsync();
+                    if (st.Available)
+                    {
+                        if (!st.RealTime) list.Add(new Finding { Group = GVir, Category = "Security", Title = "Real-time protection is off", Severity = "Critical", Explanation = "Microsoft Defender is not watching files as they open. Turn it on in Windows Security.", ActionText = "Open Windows Security", Apply = () => { SecurityService.OpenWindowsSecurity(); return Task.FromResult((true, "Opened Windows Security.")); } });
+                        if (st.SigAgeDays > 7) list.Add(new Finding { Group = GVir, Category = "Security", Title = "Virus definitions are out of date", Value = Math.Round(st.SigAgeDays) + " days old", Severity = "Warning", Explanation = "Defender needs fresh definitions to catch new threats (needs internet).", ActionText = "Update now", Safe = true, Apply = SecurityService.UpdateSignaturesAsync });
+                    }
+                    var th = await SecurityService.ThreatsAsync(DateTime.Now.AddDays(-7));
+                    if (th.Count > 0) list.Add(new Finding { Group = GVir, Category = "Security", Title = "Threats detected by Microsoft Defender", Value = th.Count.ToString(), Severity = "Critical", Explanation = "Defender found these in the last 7 days. Open the Security page to see what it did.", ActionText = "Review", Apply = () => { Nav.GoTo("security"); return Task.FromResult((true, "Opened the Security page.")); } });
+                }
+                catch (Exception ex) { Logger.Warn("Defender check: " + ex.Message); }
+
+                Status = "Measuring junk files..."; long junk = 0, browser = 0;
+                foreach (var c in SafeCats()) { await CleanerService.ScanAsync(c, CancellationToken.None); if (c.Id == "browser") browser += c.Bytes; else junk += c.Bytes; }
+                if (junk > 50L * 1024 * 1024) list.Add(new Finding { Group = GPerf, Category = "Junk files", Title = "System junk", Value = Fmt.Bytes(junk), Severity = junk > 2L * 1024 * 1024 * 1024 ? "Warning" : "Info", Explanation = "Temporary files and caches that Windows and apps recreate. Removing them frees disk space.", ActionText = "Clean", ConfirmText = "Delete temporary files and caches (about " + Fmt.Bytes(junk) + ")? Documents and downloads are not touched.", Safe = true, Apply = () => CleanIdsAsync(false) });
+                if (browser > 50L * 1024 * 1024) list.Add(new Finding { Group = GPerf, Category = "Junk files", Title = "Stored clutter in your browser", Value = Fmt.Bytes(browser), Severity = "Info", Explanation = "Browser caches only. Passwords, logins and history are not touched. Close your browsers first for best results.", ActionText = "Clean", ConfirmText = "Clear browser caches (about " + Fmt.Bytes(browser) + ")? Passwords, history and logins stay.", Safe = true, Apply = () => CleanIdsAsync(true) });
+
+                Status = "Looking for broken shortcuts..."; var broken = await TuneUpService.BrokenShortcutsAsync();
+                if (broken.Count > 0) list.Add(new Finding { Group = GPerf, Category = "Junk files", Title = "Broken shortcuts cluttering your system", Value = broken.Count.ToString(), Severity = "Info", Explanation = "Desktop and Start Menu shortcuts whose program was removed. They go to the Recycle Bin, so you can restore them.", ActionText = "Remove", ConfirmText = "Move " + broken.Count + " broken shortcut(s) to the Recycle Bin?", Safe = true, Apply = () => { var r = CleanerService.Recycle(broken); return Task.FromResult((r.ok > 0 || r.failed == 0, r.ok + " shortcut(s) moved to the Recycle Bin" + (r.failed > 0 ? ", " + r.failed + " failed." : "."))); } });
+
+                Status = "Checking startup programs..."; var su = await StartupService.ListAsync(); int heavy = su.Count(x => x.Enabled && x.Impact == "High");
+                if (heavy > 0) list.Add(new Finding { Group = GPerf, Category = "Startup", Title = "Programs slowing down your startup", Value = heavy.ToString(), Severity = "Warning", Explanation = "These launch with Windows and slow it down. You choose which to turn off; it is reversible.", ActionText = "Review", Apply = () => { Nav.GoTo("startup"); return Task.FromResult((true, "Opened Startup.")); } });
+
                 Status = "Checking drivers..."; var bad = await DriverService.MissingAsync();
-                if (bad.Count > 0) list.Add(new Finding { Title = bad.Count + " device(s) have driver problems", Category = "Drivers", Severity = "Warning", Explanation = string.Join(", ", bad.Take(3).Select(b => b.Device)), ActionText = "Open Windows Update", Safe = false, Apply = () => { OpenUpdates(); return Task.FromResult((true, "Opened Windows Update. Install any driver updates listed there.")); } });
+                if (bad.Count > 0) list.Add(new Finding { Group = GAdv, Category = "Drivers", Title = "Devices with driver problems", Value = bad.Count.ToString(), Severity = "Warning", Explanation = string.Join(", ", bad.Take(3).Select(b => b.Device)), ActionText = "Open Windows Update", Apply = () => { OpenUpdates(); return Task.FromResult((true, "Opened Windows Update. Install any driver updates listed there.")); } });
+
                 int pen = 0; foreach (var f in list) pen += f.Severity == "Critical" ? 18 : f.Severity == "Warning" ? 9 : 3;
-                Score = Math.Max(0, 100 - pen); ScoreText = list.Count == 0 ? "Your PC looks great. Nothing to fix." : list.Count + " thing(s) found. Press Fix everything for the safe ones.";
+                Score = Math.Max(0, 100 - pen);
+                foreach (var st in Steps) { st.Count = list.Count(f => f.Group == st.Name); st.Scanned = true; }
+                Scanned = true; ScoreText = list.Count == 0 ? "Your PC looks great. Nothing to fix." : list.Count + " issue(s) found. Press Fix everything safe, or open a section below.";
+                SelectedStep = Steps.FirstOrDefault(x => x.Count > 0 && x.Name == GPerf) ?? Steps.FirstOrDefault(x => x.Count > 0) ?? Steps[3]; Refilter();
                 Db.AddHistory("Smart scan", ScoreText);
             }
             catch (Exception ex) { ScoreText = "Scan failed: " + ex.Message; Logger.Error("Smart scan", ex); }
             finally { IsBusy = false; Status = ""; }
+        }
+        async Task<(bool ok, string msg)> CleanIdsAsync(bool browserOnly)
+        {
+            long freed = 0; int n = 0;
+            foreach (var c in SafeCats().Where(c => (c.Id == "browser") == browserOnly)) { var r = await CleanerService.CleanAsync(c, CancellationToken.None); freed += r.freed; n++; }
+            Db.AddHistory("Cleaner", "Smart clean freed " + Fmt.Bytes(freed)); return (true, "Freed " + Fmt.Bytes(freed) + ".");
         }
         static void OpenUpdates() { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate-optionalupdates") { UseShellExecute = true }); } catch { } }
 
@@ -128,7 +187,7 @@ namespace PCControlCenter.ViewModels
             });
             UpdateDriversCommand = new RelayCommand(OpenUpdates); DuplicatesCommand = new AsyncCommand(DuplicatesAsync);
             ThreatScanCommand = new AsyncCommand(async () => { IsBusy = true; Status = "Running Microsoft Defender quick scan..."; try { var r = await SecurityService.ScanAsync("Quick", null, CancellationToken.None); Status = r.message; Dialogs.Info(r.ok ? "Scan finished" : "Scan problem", r.message); } finally { IsBusy = false; } });
-            GoCommand = new RelayCommand(o => Nav.GoTo(o as string));
+            GoCommand = new RelayCommand(o => Nav.GoTo(o as string)); StepCommand = new RelayCommand(o => { if (o is TuneStep t) SelectedStep = t; });
             MonitorService.I.Updated += OnUpdate; MonitorService.I.Start();
             _t.Tick += async (s, e) => await RefreshProcs();
         }
